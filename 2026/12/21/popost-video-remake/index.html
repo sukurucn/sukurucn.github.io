@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang=zh>
+<head>
+  <meta charset="utf-8">
+  
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, minimal-ui">
+  <meta name="renderer" content="webkit">
+  <meta http-equiv="Cache-Control" content="no-transform" />
+  <meta http-equiv="Cache-Control" content="no-siteapp" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="format-detection" content="telephone=no,email=no,adress=no">
+  <!-- Color theme for statusbar -->
+  <meta name="theme-color" content="#000000" />
+  <!-- 强制页面在当前窗口以独立页面显示,防止别人在框架里调用页面 -->
+  <meta http-equiv="window-target" content="_top" />
+  
+  
+  <title>Popost 视频复刻原理｜从逐帧分镜到七维评分 | 厚实表皮</title>
+  <meta name="description" content="用九组可复现的合成帧实验，拆开 Popost 的分镜、运镜估计、动效拟合、视觉重建与七维评分，解释删掉唯一动画为什么还能拿到 0.828。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Popost 视频复刻原理｜从逐帧分镜到七维评分">
+<meta property="og:url" content="https://cjay.site/2026/12/21/popost-video-remake/index.html">
+<meta property="og:site_name" content="厚实表皮">
+<meta property="og:description" content="用九组可复现的合成帧实验，拆开 Popost 的分镜、运镜估计、动效拟合、视觉重建与七维评分，解释删掉唯一动画为什么还能拿到 0.828。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-20T16:26:00.000Z">
+<meta property="article:modified_time" content="2026-12-20T16:48:38.190Z">
+<meta property="article:author" content="sukuru">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="视频分析">
+<meta property="article:tag" content="Popost">
+<meta property="article:tag" content="TypeScript">
+<meta name="twitter:card" content="summary">
+  <!-- Canonical links -->
+  <link rel="canonical" href="https://cjay.site/2026/12/21/popost-video-remake/index.html">
+  
+    <link rel="alternate" href="/atom.xml" title="厚实表皮" type="application/atom+xml">
+  
+  
+    <link rel="icon" href="/favicon.png" type="image/x-icon">
+  
+  
+<link rel="stylesheet" href="/css/style.css">
+
+  
+  
+  
+  
+  
+<meta name="generator" content="Hexo 7.3.0"></head>
+
+
+<body class="main-center page-layout-post" itemscope itemtype="http://schema.org/WebPage">
+  <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+  <div class="slimContent">
+    <div class="navbar-header">
+      
+      
+      <div class="profile-block text-center">
+        <a id="avatar" href="https://github.com/sukurucn" target="_blank">
+          <img class="img-circle img-rotate" src="/images/avatar.jpg" width="200" height="200">
+        </a>
+        <h2 id="name" class="hidden-xs hidden-sm">sukuru</h2>
+        <h3 id="title" class="hidden-xs hidden-sm hidden-md">上下文填充<br>模型调优<br>工作流搭建<br>安全合规机制</h3>
+        <small id="location" class="text-muted hidden-xs hidden-sm"><i class="icon icon-map-marker"></i> Hefei, China</small>
+      </div>
+      
+      <div class="search" id="search-form-wrap">
+
+    <form class="search-form sidebar-form">
+        <div class="input-group">
+            <input type="text" class="search-form-input form-control" placeholder="搜索" />
+            <span class="input-group-btn">
+                <button type="submit" class="search-form-submit btn btn-flat" onclick="return false;"><i class="icon icon-search"></i></button>
+            </span>
+        </div>
+    </form>
+    <div class="ins-search">
+  <div class="ins-search-mask"></div>
+  <div class="ins-search-container">
+    <div class="ins-input-wrapper">
+      <input type="text" class="ins-search-input" placeholder="想要查找什么..." x-webkit-speech />
+      <button type="button" class="close ins-close ins-selectable" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">×</span></button>
+    </div>
+    <div class="ins-section-wrapper">
+      <div class="ins-section-container"></div>
+    </div>
+  </div>
+</div>
+
+
+</div>
+      <button class="navbar-toggle collapsed" type="button" data-toggle="collapse" data-target="#main-navbar" aria-controls="main-navbar" aria-expanded="false">
+        <span class="sr-only">Toggle navigation</span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+    </div>
+    <nav id="main-navbar" class="collapse navbar-collapse" itemscope itemtype="http://schema.org/SiteNavigationElement" role="navigation">
+      <ul class="nav navbar-nav main-nav ">
+        
+        
+        <li class="menu-item menu-item-home">
+          <a href="/.">
+            
+            <i class="icon icon-home-fill"></i>
+            
+            <span class="menu-title">首页</span>
+          </a>
+        </li>
+        
+        
+        <li class="menu-item menu-item-archives">
+          <a href="/archives">
+            
+            <i class="icon icon-archives-fill"></i>
+            
+            <span class="menu-title">归档</span>
+          </a>
+        </li>
+        
+        
+        <li class="menu-item menu-item-categories">
+          <a href="/categories">
+            
+            <i class="icon icon-folder"></i>
+            
+            <span class="menu-title">分类</span>
+          </a>
+        </li>
+        
+        
+        <li class="menu-item menu-item-novel">
+          <a href="/novels">
+            
+            <i class="icon icon-book-fill"></i>
+            
+            <span class="menu-title">小说</span>
+          </a>
+        </li>
+        
+        
+        <li class="menu-item menu-item-repository">
+          <a target="_blank" rel="noopener" href="https://github.com/sukurucn?tab=repositories">
+            
+            <i class="icon icon-project"></i>
+            
+            <span class="menu-title">项目</span>
+          </a>
+        </li>
+        
+        
+        <li class="menu-item menu-item-books">
+          <a href="/books">
+            
+            <i class="icon icon-book-fill"></i>
+            
+            <span class="menu-title">书单</span>
+          </a>
+        </li>
+        
+        
+        <li class="menu-item menu-item-links">
+          <a href="/links">
+            
+            <i class="icon icon-friendship"></i>
+            
+            <span class="menu-title">友链</span>
+          </a>
+        </li>
+        
+        
+        <li class="menu-item menu-item-about">
+          <a href="/about">
+            
+            <i class="icon icon-cup-fill"></i>
+            
+            <span class="menu-title">关于</span>
+          </a>
+        </li>
+        
+      </ul>
+      
+	
+    <ul class="social-links">
+    	
+        <li><a href="https://github.com/sukurucn" target="_blank" title="Github" data-toggle=tooltip data-placement=top><i class="icon icon-github"></i></a></li>
+        
+        <li><a href="/" target="_blank" title="Home" data-toggle=tooltip data-placement=top><i class="icon icon-home"></i></a></li>
+        
+        <li><a href="/images/qq-qrcode.jpg" target="_blank" title="Qq" data-toggle=tooltip data-placement=top><i class="icon icon-qq"></i></a></li>
+        
+        <li><a href="/atom.xml" target="_blank" title="Rss" data-toggle=tooltip data-placement=top><i class="icon icon-rss"></i></a></li>
+        
+    </ul>
+
+    </nav>
+  </div>
+</header>
+
+  
+    <aside class="sidebar" itemscope itemtype="http://schema.org/WPSideBar">
+  <div class="slimContent">
+    
+      <div class="widget">
+    <h3 class="widget-title">公告</h3>
+    <div class="widget-body">
+        <div id="board">
+            <div class="content">
+                <p>誓死捍卫a500</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+    
+      
+  <div class="widget">
+    <h3 class="widget-title">分类</h3>
+    <div class="widget-body">
+      <ul class="category-list"><li class="category-list-item"><a class="category-list-link" href="/categories/%E6%8A%80%E6%9C%AF%E5%88%86%E4%BA%AB/">技术分享</a><span class="category-list-count">7</span></li></ul>
+    </div>
+  </div>
+
+
+    
+      
+  <div class="widget">
+    <h3 class="widget-title">归档</h3>
+    <div class="widget-body">
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/12/">十二月 2026</a><span class="archive-list-count">1</span></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/06/">六月 2026</a><span class="archive-list-count">6</span></li></ul>
+    </div>
+  </div>
+
+
+    
+      
+  <div class="widget">
+    <h3 class="widget-title">最新文章</h3>
+    <div class="widget-body">
+      <ul class="recent-post-list list-unstyled no-thumbnail">
+        
+          <li>
+            
+            <div class="item-inner">
+              <p class="item-category">
+                <a class="category-link" href="/categories/%E6%8A%80%E6%9C%AF%E5%88%86%E4%BA%AB/">技术分享</a>
+              </p>
+              <p class="item-title">
+                <a href="/2026/12/21/popost-video-remake/" class="title">Popost 视频复刻原理｜从逐帧分镜到七维评分</a>
+              </p>
+              <p class="item-date">
+                <time datetime="2026-12-20T16:26:00.000Z" itemprop="datePublished">2026-12-21</time>
+              </p>
+            </div>
+          </li>
+          
+          <li>
+            
+            <div class="item-inner">
+              <p class="item-category">
+                <a class="category-link" href="/categories/%E6%8A%80%E6%9C%AF%E5%88%86%E4%BA%AB/">技术分享</a>
+              </p>
+              <p class="item-title">
+                <a href="/2026/06/29/CART%E6%A0%91%E5%92%8C%E5%9F%BA%E5%B0%BC%E7%B3%BB%E6%95%B0/" class="title">CART树和基尼系数</a>
+              </p>
+              <p class="item-date">
+                <time datetime="2026-06-28T16:00:00.000Z" itemprop="datePublished">2026-06-29</time>
+              </p>
+            </div>
+          </li>
+          
+          <li>
+            
+            <div class="item-inner">
+              <p class="item-category">
+                <a class="category-link" href="/categories/%E6%8A%80%E6%9C%AF%E5%88%86%E4%BA%AB/">技术分享</a>
+              </p>
+              <p class="item-title">
+                <a href="/2026/06/28/hello-world/" class="title">Hello World</a>
+              </p>
+              <p class="item-date">
+                <time datetime="2026-06-27T16:00:00.000Z" itemprop="datePublished">2026-06-28</time>
+              </p>
+            </div>
+          </li>
+          
+          <li>
+            
+            <div class="item-inner">
+              <p class="item-category">
+                <a class="category-link" href="/categories/%E6%8A%80%E6%9C%AF%E5%88%86%E4%BA%AB/">技术分享</a>
+              </p>
+              <p class="item-title">
+                <a href="/2026/06/28/%E6%A2%AF%E5%BA%A6%E4%B8%8B%E9%99%8D%E4%B8%93%E9%A2%98/" class="title">梯度下降专题</a>
+              </p>
+              <p class="item-date">
+                <time datetime="2026-06-27T16:00:00.000Z" itemprop="datePublished">2026-06-28</time>
+              </p>
+            </div>
+          </li>
+          
+          <li>
+            
+            <div class="item-inner">
+              <p class="item-category">
+                <a class="category-link" href="/categories/%E6%8A%80%E6%9C%AF%E5%88%86%E4%BA%AB/">技术分享</a>
+              </p>
+              <p class="item-title">
+                <a href="/2026/06/28/agent%E5%BC%80%E5%8F%91%E6%A0%B8%E5%BF%83/" class="title">Agent 开发不是简单的模型调用与 Prompt 编写</a>
+              </p>
+              <p class="item-date">
+                <time datetime="2026-06-27T16:00:00.000Z" itemprop="datePublished">2026-06-28</time>
+              </p>
+            </div>
+          </li>
+          
+      </ul>
+    </div>
+  </div>
+  
+
+    
+  </div>
+</aside>
+
+  
+  
+<main class="main" role="main">
+  <div class="content">
+  <article id="post-popost-video-remake" class="article article-type-post" itemscope itemtype="http://schema.org/BlogPosting">
+    
+    <div class="article-header">
+      
+        
+  
+    <h1 class="article-title" itemprop="name">
+      Popost 视频复刻原理｜从逐帧分镜到七维评分
+    </h1>
+  
+
+      
+      <div class="article-meta">
+        <span class="article-date">
+    <i class="icon icon-calendar-check"></i>
+	<a href="/2026/12/21/popost-video-remake/" class="article-date">
+	  <time datetime="2026-12-20T16:26:00.000Z" itemprop="datePublished">2026-12-21</time>
+	</a>
+</span>
+        
+  <span class="article-category">
+    <i class="icon icon-folder"></i>
+    <a class="article-category-link" href="/categories/%E6%8A%80%E6%9C%AF%E5%88%86%E4%BA%AB/">技术分享</a>
+  </span>
+
+        
+  <span class="article-tag">
+    <i class="icon icon-tags"></i>
+	<a class="article-tag-link-link" href="/tags/Agent/" rel="tag">Agent</a>, <a class="article-tag-link-link" href="/tags/Popost/" rel="tag">Popost</a>, <a class="article-tag-link-link" href="/tags/TypeScript/" rel="tag">TypeScript</a>, <a class="article-tag-link-link" href="/tags/%E8%A7%86%E9%A2%91%E5%88%86%E6%9E%90/" rel="tag">视频分析</a>
+  </span>
+
+
+        
+
+        <span class="post-comment"><i class="icon icon-comment"></i> <a href="/2026/12/21/popost-video-remake/#comments" class="article-comment-link">评论</a></span>
+        
+      </div>
+    </div>
+    <div class="article-entry marked-body" itemprop="articleBody">
+      
+        <p>把一段视频里唯一的动画删掉，复刻相似度还能有多少？</p>
+<p>我用一个白色矩形做了实验。它在第 1 秒出现，第 3 秒切镜时消失。去掉这个矩形，Popost 给出的动作分是 <strong>0</strong>，第一镜得分 <strong>0.656</strong>，整片得分却有 <strong>0.828</strong>。另一组实验只把画面从冷蓝换成暖棕，画面分仍然是 <strong>1</strong>。这几个数分别在量什么？</p>
+<span id="more"></span>
+
+<style>.pp-fig,.pp-fig *{box-sizing:border-box}.pp-fig{margin:1.5em 0;padding:16px 12px 19px;border:1px solid #cbdbe5;border-radius:10px;background:#f8fbfd;color:#173c50;line-height:1.55;font-size:15px}.pp-fig .pp-caption{text-align:left;font-weight:bold;margin:0 0 18px;border-bottom:1px solid #d7e5ed;padding:0 0 10px}.pp-fig .pflow,.pp-fig .branch{display:flex;flex-direction:column;align-items:center}.pp-fig .rowx,.pp-fig .bx{width:100%;max-width:460px;background:white;border:1px solid #cedde6;padding:9px 12px;text-align:center;border-radius:7px}.pp-fig .rowx{max-width:625px;display:flex;align-items:center;text-align:left;gap:7px}.pp-fig .rowx b{min-width:116px}.pp-fig span{display:block;font-size:14px;line-height:1.55;color:inherit}.pp-fig .arr{line-height:24px;color:#517286;font-size:18px}.pp-fig .splitx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}.pp-fig .three{grid-template-columns:repeat(3,minmax(0,1fr))}.pp-fig .branch .bx{flex-grow:1}.pp-fig .blue{color:#174f80;background:#eaf4ff;border-color:#95bedf}.pp-fig .gold{color:#754205;background:#fff4df;border-color:#e2bb79}.pp-fig .green{color:#115646;background:#e5f6ef;border-color:#79b9a5}.pp-fig .dark{color:white;background:#133c50;border-color:#133c50}.pp-fig .swatch{background:var(--bg);display:flex;align-items:center;gap:12px;justify-content:center;padding:14px 4px;color:white;border-radius:8px}.pp-fig .swatch code{color:#fff;background:none;display:block;padding:0}.pp-fig .cold{--bg:#042e45;--fg:#214b62}.pp-fig .warm{--bg:#441a03;--fg:#613720}.pp-fig .sqtile{position:relative;flex:none;width:72px;height:128px;background:repeating-conic-gradient(var(--bg) 0 25%,var(--fg) 0 50%) 0 0/18px 14px;outline:1px solid #ffffff60}.pp-fig .sqtile:before{content:"";position:absolute;top:28px;left:12px;width:48px;height:20px;background:#f7f7f7}@media(max-width:620px){.pp-fig .rowx,.pp-fig .swatch{flex-direction:column}.pp-fig .rowx{align-items:start}.pp-fig .three{grid-template-columns:1fr}.pp-fig .bx{padding:8px}.pp-fig span{font-size:13px}}.article-entry.marked-body>table{display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}.article-entry.marked-body>table td,.article-entry.marked-body>table th{min-width:5em}.article-entry.marked-body>table tr>:nth-child(2){min-width:9em}.article-entry.marked-body mjx-container[display="true"]{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.5em 0}.article-entry.marked-body p{overflow-wrap:anywhere}</style>
+
+<p>我从 <a target="_blank" rel="noopener" href="https://popost.ai/zh/blog/overview">Popost 官方介绍</a> 和<a target="_blank" rel="noopener" href="https://popost.ai/zh/docs/video-recreation">视频复刻教程</a> 里挑出两个问题。换了主体，哪些参数还能直接沿用？一段动画和参考片相差几帧，程序怎么知道该扣多少分？</p>
+<p>本文沿着 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/package.json#L3">Popost 4.6.31 的源码</a> 追到输入数组和评分函数。仓库固定在 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/README.zh-CN.md">cecb47e</a> 这一版。文中的短代码用来解释计算过程，省略工程依赖的地方会标明。文末有完整的 Node.js 实验，直接调用这个版本的 TypeScript 函数。可以先看第六节的分数，再回来查具体检测方法。</p>
+<h2 id="一、视频复刻先要解决两个方向的问题"><a href="#一、视频复刻先要解决两个方向的问题" class="headerlink" title="一、视频复刻先要解决两个方向的问题"></a>一、视频复刻先要解决两个方向的问题</h2><p>测量从视频里读出结构，渲染把结构化工程变回视频。这两条路径在验收时相遇。将参考片和成片分别送进同一套测量函数，才可以逐项对比。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">参考片 ── measureVideo ──→ 参考测量 ──┐</span><br><span class="line">                                      ├─ scoreMeasures → 七维分数</span><br><span class="line">新工程 ── render → MP4 ──→ 成片测量 ──┘</span><br></pre></td></tr></table></figure>
+
+<p>测量结果里可以有“第 30 帧有一块矩形出现”，却没有“这是价格标签，原文可以改成另一件商品的价格”。前一句靠像素变化得到，后一句需要看图并结合创作意图判断。</p>
+<div class="pp-fig" id="pp-fig-1"><div class="pp-caption">图 1　一条参考视频怎样变成可编辑工程？</div><div class="pflow"><div class="bx dark"><b>参考视频或解析后的帖子素材</b></div><div class="arr">↓</div><div class="rowx blue"><b>01　describe</b><span>FFmpeg 解码，测量镜头和动作，输出连拍图、时间线、文字与声音报告。</span></div><div class="arr">↓</div><div class="rowx gold"><b>02　template</b><span>提取镜头结构。Agent 看帧确认图层、转场与关键动作，规划新内容。</span></div><div class="arr">↓</div><div class="rowx gold"><b>03　逐镜制作</b><span>选取实拍素材、编写 HTML 动效或生成片段，按镜头填入工程。</span></div><div class="arr">↓</div><div class="rowx blue"><b>04　preflight</b><span>检查素材、时间线、场景和语音状态。发现问题后先修正工程。</span></div><div class="arr">↓</div><div class="rowx blue"><b>05　render</b><span>Chrome 逐帧绘制，FFmpeg 编码与混音，输出 MP4。</span></div><div class="arr">↓</div><div class="rowx blue"><b>06　compare</b><span>计算整片得分和逐镜、轨迹差异。用 look 查看关键时刻的对照图。</span></div><div class="arr">↓</div><div class="rowx gold"><b>07　逐镜复核</b><span>有偏差就回到相关镜头修改，再渲染和检查。</span></div><div class="arr">↓</div><div class="bx green"><b>成片 MP4 ＋ Studio 可编辑工程</b><span>独立文字、素材和轨道仍能修改。</span></div></div></div>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/commands/video.ts#L35">视频命令入口</a>按子命令分发任务。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/video.md#L185">Skill 的八个制作阶段</a>规定执行顺序，宿主 Agent 读取每一步的输出并作出内容决策。例如，程序可以测出画面从右向左切换。Agent 查看转场连拍图后，判断边界是否贴着商品轮廓移动，从而在标准擦除效果和自定义遮罩之间选择。</p>
+<table>
+<thead>
+<tr>
+<th>工程数据</th>
+<th>记录内容</th>
+<th>使用位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>measure.json</code>、<code>timeline.md</code>、<code>shots/</code></td>
+<td>原片数值、镜头时间、逐镜说明与关键帧</td>
+<td>参考分析和成片对比</td>
+</tr>
+<tr>
+<td><code>elements.json</code>、<code>replication.json</code></td>
+<td>复核后的图层、关键动作、视觉要求及未确认项</td>
+<td>复刻范围和验收依据</td>
+</tr>
+<tr>
+<td><code>fill.json</code>、<code>replication.plan.json</code></td>
+<td>每个镜头采用的素材或场景，原片事件与目标实现的映射</td>
+<td>素材制作和工程组装</td>
+</tr>
+<tr>
+<td><code>video.json</code>、场景 HTML 和素材</td>
+<td>可执行的时间线、轨道、镜头、字幕和资源引用</td>
+<td>预览、编辑和渲染</td>
+</tr>
+<tr>
+<td><code>replication.review.json</code>、<code>replication.quality.json</code></td>
+<td>复核证据、缺失项和验收状态</td>
+<td>严格复刻流程的交付检查</td>
+</tr>
+</tbody></table>
+<p>模型反馈有两个具体入口。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/plan/ask.ts#L146">askFill()</a> 可以把计划校验错误反馈给模型，默认最多尝试三次。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/scene/author.ts#L146">writeScene()</a> 可将同一时刻的参考帧和渲染帧成对提交给视觉模型，要求修正场景 HTML。复审改坏场景时会恢复可用版本。<strong>整片的 <code>compare</code> 命令只生成诊断，后续修改由外层流程发起。</strong></p>
+<h2 id="二、怎么从一串像素找出镜头和动作"><a href="#二、怎么从一串像素找出镜头和动作" class="headerlink" title="二、怎么从一串像素找出镜头和动作"></a>二、怎么从一串像素找出镜头和动作</h2><h3 id="2-1-两路采样各自解决什么问题"><a href="#2-1-两路采样各自解决什么问题" class="headerlink" title="2.1 两路采样各自解决什么问题"></a>2.1 两路采样各自解决什么问题</h3><p>取一段 1080 × 1920、30 fps、10 秒的竖屏视频。如果把所有帧展开为 RGB24，未压缩像素约占 <code>1080 × 1920 × 3 × 300 ≈ 1.74 GiB</code>。逐帧找切点需要时间精度，估计位移需要空间细节，两项都用原始分辨率代价很高。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/media/decode.ts">解码器</a> 借助 FFmpeg 读取像素。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/index.ts#L84">测量入口</a> 保留两组不同采样率的输入。下面只计算像素数组大小，未计 Node.js 对象、灰度副本和中间特征。</p>
+<table>
+<thead>
+<tr>
+<th>输入</th>
+<th>采样</th>
+<th align="right">RGB 字节数</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>小图</td>
+<td>72 × 128，300 帧</td>
+<td align="right">8,294,400</td>
+<td>精确定位切点、事件起止与画面节奏</td>
+</tr>
+<tr>
+<td>细节图</td>
+<td>144 × 256，150 帧</td>
+<td align="right">16,588,800</td>
+<td>全局配准、局部变化与运镜</td>
+</tr>
+</tbody></table>
+<p>以这段视频为例，细节图步长为 <code>ceil(30 / 15) = 2</code>。细节图下标 15 的采样点对应原视频帧号 30，索引从零开始。帧率不同，步长也跟着变。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 计算示例。把细节帧的下标换回原片时间轴。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">sampleClock</span>(<span class="params">fps, index</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> stride = <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">1</span>, <span class="title class_">Math</span>.<span class="title function_">ceil</span>(fps / <span class="number">15</span>))</span><br><span class="line">  <span class="keyword">const</span> frame = index * stride</span><br><span class="line">  <span class="keyword">return</span> &#123; stride, frame, <span class="attr">seconds</span>: frame / fps &#125;</span><br><span class="line">&#125;</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="title function_">sampleClock</span>(<span class="number">30</span>, <span class="number">15</span>)) <span class="comment">// &#123; stride: 2, frame: 30, seconds: 1 &#125;</span></span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/bars.ts#L1">固定边框检测</a> 还会找出长期不变的边带。横屏素材放进竖屏画布时，即便内部画面全换掉，发生变化的像素也可能只占全画布三分之一。程序先在有效画幅里判切点，逐镜分析仍保留原画布坐标。</p>
+<h3 id="2-2-为什么一个新出现的矩形不会被判成切镜"><a href="#2-2-为什么一个新出现的矩形不会被判成切镜" class="headerlink" title="2.2 为什么一个新出现的矩形不会被判成切镜"></a>2.2 为什么一个新出现的矩形不会被判成切镜</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/signals.ts#L49">signals.ts</a> 给 RGB 每个通道设 4 档，共 64 个直方图桶。采样像素按三个通道的小数部分分摊到相邻 8 个桶，最后按采样点数归一化。这样色值恰好跨过分箱边界时，直方图也能平滑变化。</p>
+<p>相邻帧用两个不同的量来比较。归一化颜色直方图 P、Q 告诉我们各种颜色各占多少，灰度图 A、B 保留每个像素的位置。颜色直方图的 Hellinger 距离为</p>
+<p>$$H(P,Q)&#x3D;\sqrt{\max(0,1-\sum_i\sqrt{P_i Q_i})}$$</p>
+<p>灰度平均绝对差 D 和突变强度 J 的计算是</p>
+<p>$$D&#x3D;\frac{1}{N}\sum_i |A_i-B_i|,\qquad J&#x3D;0.6H+0.4\min(1,4D&#x2F;255)$$</p>
+<p>如果两帧只是把黑白区域左右对调，颜色占比没变，H 会接近 0。对应位置由黑变白，D 却很高。两项放在一起能补足一部分单看颜色分布会漏掉的切换。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 公式的等价写法。P、Q 均归一化，A、B 是同尺寸的非空灰度数组。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">jump</span>(<span class="params">P, Q, A, B</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> bc = P.<span class="title function_">reduce</span>(<span class="function">(<span class="params">sum, p, i</span>) =&gt;</span> sum + <span class="title class_">Math</span>.<span class="title function_">sqrt</span>(p * Q[i]), <span class="number">0</span>)</span><br><span class="line">  <span class="keyword">const</span> H = <span class="title class_">Math</span>.<span class="title function_">sqrt</span>(<span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, <span class="number">1</span> - bc))</span><br><span class="line">  <span class="keyword">const</span> D = A.<span class="title function_">reduce</span>(<span class="function">(<span class="params">sum, a, i</span>) =&gt;</span> sum + <span class="title class_">Math</span>.<span class="title function_">abs</span>(a - B[i]), <span class="number">0</span>) / A.<span class="property">length</span></span><br><span class="line">  <span class="keyword">return</span> <span class="number">0.6</span> * H + <span class="number">0.4</span> * <span class="title class_">Math</span>.<span class="title function_">min</span>(<span class="number">1</span>, <span class="number">4</span> * D / <span class="number">255</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/signals.ts#L111">computeSignals()</a> 同时把画面分成 6 × 8 个格子。任一颜色通道变化超过自适应阈值时，像素记为变化。若一个格子有超过一半的像素改变，就把它计入大范围变化的格子数。自适应阈值取 10 与两帧灰度标准差较小值的 0.3 倍中的较大值。</p>
+<table>
+<thead>
+<tr>
+<th>帧号</th>
+<th>画面变化</th>
+<th align="right">实测 J</th>
+<th align="right">大范围变化的格子</th>
+<th>分类</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>30</td>
+<td>白色矩形出现</td>
+<td align="right">0.267</td>
+<td align="right">4 &#x2F; 48</td>
+<td>镜头内事件</td>
+</tr>
+<tr>
+<td>90</td>
+<td>背景整体切换</td>
+<td align="right">0.935</td>
+<td align="right">48 &#x2F; 48</td>
+<td>硬切</td>
+</tr>
+<tr>
+<td>180</td>
+<td>背景再次切换</td>
+<td align="right">0.978</td>
+<td align="right">48 &#x2F; 48</td>
+<td>硬切</td>
+</tr>
+</tbody></table>
+<p>只看 0.2 这一条阈值，三个时刻都会入选。普通硬切还要求至少 55% 的格子发生大范围变化。第 30 帧的覆盖率是 8.33%，这一关就过不去。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// findCuts 普通强突变分支的简化。left、right 分别是两侧窗口的强度中位数。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">strongCut</span>(<span class="params">j, coverage, left, right</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> baseline = <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0.2</span>,</span><br><span class="line">    <span class="number">2.5</span> * <span class="title class_">Math</span>.<span class="title function_">min</span>(left, right) + <span class="number">0.06</span>,</span><br><span class="line">    <span class="title class_">Math</span>.<span class="title function_">max</span>(left, right) + <span class="number">0.12</span>)</span><br><span class="line">  <span class="keyword">return</span> coverage &gt;= <span class="number">0.55</span> &amp;&amp; j &gt; baseline</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/cuts.ts#L61">findCuts()</a> 还会检查像素变化比例的相对跃升，并专门处理静止页面之间的切换。上面这段函数只解释其中一条分支。</p>
+<p>前后窗口半径为 <code>max(4, round(0.5 × fps))</code>。30 fps 下每侧各取 15 帧，去掉当前跳变，边界不足就取现有样本，空窗口的中位数设为 0。下面把余下条件也展开。</p>
+<table>
+<thead>
+<tr>
+<th>分支</th>
+<th>具体判断</th>
+<th>想排除的误判</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>普通强突变</td>
+<td>覆盖率至少 0.55，且满足上面的三个强度条件</td>
+<td>局部字幕、频繁抖动</td>
+</tr>
+<tr>
+<td>颜色接近的切镜</td>
+<td>覆盖率至少 0.55。设 C 是变化像素比例，Cₘ 与 Jₘ 分别是左右两侧中位数里的较大值。要求 C &gt; 0.5、C &gt; 3Cₘ + 0.2、J &gt; 4Jₘ + 0.03</td>
+<td>主色相同、布局完全变化的画面</td>
+</tr>
+<tr>
+<td>静态翻页</td>
+<td>覆盖率低于 0.55 时，要求变化像素至少 10%，至少 45% 的格子内有 2% 以上像素变化，变化包围框的相对宽高都至少 70%</td>
+<td>页面换了很多字，但底图保持一致</td>
+</tr>
+<tr>
+<td>近邻回跳</td>
+<td>若未来 3 帧内回到与前一张画面距离小于当前突变距离 30% 的状态，标记为回跳</td>
+<td>闪光、闪烁和故障效果</td>
+</tr>
+</tbody></table>
+<p>静态翻页还要求跳变前后各 3 步足够安静，每步距离不能超过 <code>max(0.5, 0.15 × 本次跳变距离)</code>，并排除回跳。这里的距离来自降采样块的差异。常规分支会保留回跳标记，后续由 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/boundaries.ts#L18">boundaries.ts</a> 判断相邻候选是否属于同一次转场。一次突变过了阈值，也只是候选。</p>
+<p><strong>如何用代码串起来？</strong> 下列变量名对应实际函数，<code>decoded</code> 是已解码的逐帧小图。中间的 <code>candidates</code> 方便调试，正式入口内部已经调用它，无需执行两次。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> t = <span class="title function_">thumbsOf</span>(decoded)</span><br><span class="line"><span class="keyword">const</span> box = <span class="title function_">liveBox</span>(t)</span><br><span class="line"><span class="keyword">const</span> region = box ? <span class="title function_">cropThumbs</span>(t, box) : t</span><br><span class="line"><span class="keyword">const</span> features = <span class="title function_">computeSignals</span>(region)</span><br><span class="line"><span class="keyword">const</span> debugGroups = <span class="title function_">candidates</span>(region, features)</span><br><span class="line"><span class="keyword">const</span> result = <span class="title function_">detectBoundaries</span>(region, features)</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">table</span>(result.<span class="title function_">map</span>(<span class="function"><span class="params">b</span> =&gt;</span> (&#123;</span><br><span class="line">  <span class="attr">frame</span>: b.<span class="property">frame</span>, <span class="attr">start</span>: b.<span class="property">start</span>, <span class="attr">end</span>: b.<span class="property">end</span>, <span class="attr">kind</span>: b.<span class="property">kind</span>,</span><br><span class="line">  <span class="attr">seconds</span>: b.<span class="property">frame</span> / t.<span class="property">fps</span></span><br><span class="line">&#125;)))</span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/boundaries.ts"><code>detectBoundaries()</code></a> 先将密集切点连成候选段，再与渐变窗口合并，避免把同一个特效拆成多次切镜。每个边界区分旧画面最后的稳定帧、新画面接管的位置和新画面第一张稳定帧。三者让时间线既能定位镜头，也能保存转场长度。</p>
+<h3 id="2-3-转场为什么要拟合多个模型"><a href="#2-3-转场为什么要拟合多个模型" class="headerlink" title="2.3 转场为什么要拟合多个模型"></a>2.3 转场为什么要拟合多个模型</h3><p>溶解时，前后两张图 A、B 同时贡献像素。忽略压缩和非线性混合，把中间帧写成 <code>X ≈ A + α(B − A)</code>。通过最小二乘估计混合比例后，可以计算统一的混合比例能解释多少变化。</p>
+<p>$$\hat{\alpha}&#x3D;\operatorname{clip}\left(\frac{(X-A)\cdot(B-A)}{\lVert B-A\rVert^2},0,1\right)$$</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 单通道教学例子。前后画面完全一致时，无法从像素估计混合比例。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">blendEstimate</span>(<span class="params">A, B, X</span>) &#123;</span><br><span class="line">  <span class="keyword">let</span> numerator = <span class="number">0</span>, energy = <span class="number">0</span></span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">let</span> i = <span class="number">0</span>; i &lt; X.<span class="property">length</span>; i++) &#123;</span><br><span class="line">    <span class="keyword">const</span> d = B[i] - A[i]</span><br><span class="line">    numerator += (X[i] - A[i]) * d</span><br><span class="line">    energy += d * d</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="keyword">if</span> (!energy) <span class="keyword">return</span> <span class="literal">null</span></span><br><span class="line">  <span class="keyword">const</span> alpha = <span class="title class_">Math</span>.<span class="title function_">min</span>(<span class="number">1</span>, <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, numerator / energy))</span><br><span class="line">  <span class="keyword">const</span> errors = X.<span class="title function_">map</span>(<span class="function">(<span class="params">x, i</span>) =&gt;</span> <span class="title class_">Math</span>.<span class="title function_">abs</span>(x - A[i] - alpha * (B[i] - A[i])))</span><br><span class="line">  <span class="keyword">return</span> &#123; alpha, <span class="attr">mae</span>: errors.<span class="title function_">reduce</span>(<span class="function">(<span class="params">a, b</span>) =&gt;</span> a + b, <span class="number">0</span>) / X.<span class="property">length</span> &#125;</span><br><span class="line">&#125;</span><br><span class="line"><span class="title function_">blendEstimate</span>([<span class="number">0</span>,<span class="number">0</span>], [<span class="number">100</span>,<span class="number">100</span>], [<span class="number">50</span>,<span class="number">50</span>])  <span class="comment">// alpha=0.5，平均残差 0</span></span><br><span class="line"><span class="title function_">blendEstimate</span>([<span class="number">0</span>,<span class="number">0</span>], [<span class="number">100</span>,<span class="number">100</span>], [<span class="number">100</span>,<span class="number">0</span>])  <span class="comment">// alpha=0.5，平均残差 50</span></span><br></pre></td></tr></table></figure>
+
+<p>第二组像素一半已经完全换掉，另一半还停在旧画面。沿空间方向移动的一条分界线更能解释这种擦除。这个例子也说明，光知道 α 还无法判定转场类型。</p>
+<p>实际代码先在约 0.15 到 1.7 秒的窗口里找<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/gradual.ts#L4">渐变候选</a>，排查镜头推近和光照变化，再由 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/span.ts">span.ts</a> 修正起止帧。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/fits.ts">fits.ts</a> 计算多类拟合结果，<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/kinds.ts#L306">classifySpan()</a> 按条件和顺序判断遮罩、移动边界、缩放、旋转、模糊和混合等类型。分类还会用到残差阈值和中间帧数量。上面两组数只演示其中一种模型。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/README.md#L33">当前版本的判定常量</a> 还有几个值得单独看。渐变候选要求端点变化至少 8 个灰度量级、至少一半的块有变化，窗口外的局部起伏至多是总变化的 30%。一种移动边界判定要求至少两帧过渡，边界模型残差不高于 0.25，且低于混合模型残差的 70%。经黑或白的过渡还要检查画面是否平坦，黑色画面持续超过 0.5 秒可能被当成独立镜头。阈值取自当前版本，切换分辨率、采样或业务素材后需要重新评估。</p>
+<h2 id="三、运镜和局部动效怎么分开"><a href="#三、运镜和局部动效怎么分开" class="headerlink" title="三、运镜和局部动效怎么分开"></a>三、运镜和局部动效怎么分开</h2><h3 id="3-1-摄像机缩放、旋转与平移"><a href="#3-1-摄像机缩放、旋转与平移" class="headerlink" title="3.1 摄像机缩放、旋转与平移"></a>3.1 摄像机缩放、旋转与平移</h3><p>拍摄者把镜头往右转，背景和桌上的杯子都在屏幕上移动。如果直接做帧差，整张图都会被当成运动对象。先找一个能解释大部分背景变化的变换，再看还有哪些像素不符合这个变换。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/align.ts#L1">align.ts</a> 以画面中心为原点，拟合相似变换。s 是缩放比例，R 是旋转矩阵，d 是平移向量。图像金字塔先在低分辨率上找大位移，再逐层细化。相邻帧的灰度记作 A 和 B，位置 p 在对齐之后的残差为</p>
+<p>$$W(p)&#x3D;sR(\theta)p+d,\qquad r_p&#x3D;B(W(p))-A(p)$$</p>
+<p>在当前参数附近把残差线性化，得到 <code>r(θ + Δ) ≈ r(θ) + JΔ</code>。J 的每一行表示这个像素的灰度对各个参数有多敏感。Gauss–Newton 把非线性问题暂时变成小型加权线性方程组。</p>
+<p>$$(J^{T} W J)\Delta&#x3D;-J^{T} W r$$</p>
+<p>这里矩阵 W 装的是每个像素的权重。Huber 权重让残差大的前景物体对相机拟合的影响减小。用 NumPy 表示一步求解如下。仓库在 TypeScript 中构建方程并做带主元的消元。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br><span class="line"><span class="keyword">def</span> <span class="title function_">gn_step</span>(<span class="params">J, r</span>):</span><br><span class="line">    scale = np.median(np.<span class="built_in">abs</span>(r))</span><br><span class="line">    k = <span class="built_in">max</span>(<span class="number">2.</span>, <span class="number">1.5</span> * <span class="number">1.4826</span> * scale)</span><br><span class="line">    weights = np.minimum(<span class="number">1.</span>, k / np.maximum(np.<span class="built_in">abs</span>(r), <span class="number">1e-9</span>))</span><br><span class="line">    H = J.T @ (weights[:, <span class="literal">None</span>] * J)</span><br><span class="line">    g = J.T @ (weights * r)</span><br><span class="line">    <span class="keyword">if</span> np.linalg.matrix_rank(H) &lt; H.shape[<span class="number">0</span>]:</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">None</span></span><br><span class="line">    <span class="keyword">return</span> np.linalg.solve(H, -g)</span><br></pre></td></tr></table></figure>
+
+<p>白墙上没有足够梯度，J 的列可能近似线性相关。此时拿不到可靠位移。另一个失败场景是快速移动的主体占据绝大部分画面，全局估计可能把主体运动当作摄像机运动。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/camera.ts#L89">camera.ts</a> 在镜头稳定区间约每隔三分之一秒建立配准，再串联得到整体运动。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/moves.ts">moves.ts</a> 还会对尺度序列尝试“停留、变化、停留”的拟合。输出的平移速率以每秒占画幅的比例表示，便于跨分辨率使用。</p>
+<h3 id="3-2-局部事件如何从像素变成时间段"><a href="#3-2-局部事件如何从像素变成时间段" class="headerlink" title="3.2 局部事件如何从像素变成时间段"></a>3.2 局部事件如何从像素变成时间段</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/motion.ts#L118">motion.ts</a> 会先做轻微高斯平滑，按通道估计亮度增益，减少压缩噪声和整体曝光变化的干扰。检测到全局运镜时，局部变化还要经过两次验证。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 屏幕坐标和相机补偿后的坐标要同时发生变化。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">changed</span>(<span class="params">screenDiff, alignedDiff, moving</span>) &#123;</span><br><span class="line">  <span class="keyword">return</span> screenDiff &gt; <span class="number">12</span> &amp;&amp; (!moving || alignedDiff &gt; <span class="number">12</span>)</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">const</span> <span class="title function_">activeCell</span> = changedCount =&gt; changedCount &gt; <span class="number">0.15</span> * <span class="number">4</span> * <span class="number">4</span></span><br></pre></td></tr></table></figure>
+
+<p>背景在屏幕坐标上变化，对齐后却稳定。贴在屏幕上的固定字幕刚好相反。为了减轻半像素错位带来的假边缘，补偿后的比较还会检查颜色是否超出了原图 3 × 3 邻域的范围。</p>
+<ol>
+<li>将细节图划成 4 × 4 像素的小格。16 个像素里至少 3 个变化，格子才激活。</li>
+<li>单次变化涉及超过一半格子时，先按整体变化处理。每格再按时间合并短间隙，容差约 0.15 秒。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/motion.ts#L292">事件聚类</a> 先按启动时间再按空间位置分组。分组至少含两个格子，且覆盖总格数的 0.2% 以上或恰好达到该值。144 × 256 的细节图共有 2304 格，对应至少 5 格。</li>
+<li>回到逐帧小图确认起止、方向、缓动和回弹，合并同一对象的多行变化。置信度低于 0.55 的事件舍弃，按重要程度保留最多 24 个，再按出现时间排列。</li>
+</ol>
+<p>因此事件框表示“这里发生过变化”。框里的东西究竟是按钮、价格还是水印，仍需结合画面确认。</p>
+<h3 id="3-3-单元素曲线、运动轨迹和运动量"><a href="#3-3-单元素曲线、运动轨迹和运动量" class="headerlink" title="3.3 单元素曲线、运动轨迹和运动量"></a>3.3 单元素曲线、运动轨迹和运动量</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/move.ts#L1">move.ts</a> 对一个给定区域估计背景。边缘接近纯色时取边缘底色，复杂背景可以逐像素取时间中位数。把相对背景有明显差异的像素框起来，逐帧记录中心、宽高和占用量。静止区间把动作分开，得到位移、峰值速度、超调、反向次数和稳定时间。目标长时间占据同一像素时，中位数背景也会被它污染。</p>
+<p>将一次位移归一到 0 到 1，就能比较不同距离的进度曲线。例如横移从 40 到 140 像素，某帧达到 150 像素，对应进度 1.1，超调了 10%。若起点与终点重合，直接除以位移会出错，应识别成脉冲或分段处理。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/easing.ts#L119">easing.ts</a> 对一组命名缓动逐个计算均方根误差。弹簧模型多了拟合自由度，排序时会受到惩罚，避免过度解释噪声。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// progress 是等间距采样的实际进度，f 是候选缓动函数。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">curveCost</span>(<span class="params">progress, f, spring = <span class="literal">false</span></span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> last = <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">1</span>, progress.<span class="property">length</span> - <span class="number">1</span>)</span><br><span class="line">  <span class="keyword">const</span> sse = progress.<span class="title function_">reduce</span>(<span class="function">(<span class="params">v,p,i</span>) =&gt;</span> v + (p - <span class="title function_">f</span>(i/last)) ** <span class="number">2</span>, <span class="number">0</span>)</span><br><span class="line">  <span class="keyword">const</span> rmse = <span class="title class_">Math</span>.<span class="title function_">sqrt</span>(sse / <span class="title class_">Math</span>.<span class="title function_">max</span>(progress.<span class="property">length</span>, <span class="number">1</span>))</span><br><span class="line">  <span class="keyword">return</span> spring ? <span class="number">1.1</span> * rmse + <span class="number">0.002</span> : rmse</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>还要区分三种经常都被称为“运动”的数据。</p>
+<table>
+<thead>
+<tr>
+<th>数据</th>
+<th>具体含义</th>
+<th>局限</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/motion.ts#L292">events</a></td>
+<td>哪一块在何时进入、退出或改变</td>
+<td>事件框无法说明是谁移动</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/tracks.ts#L209">tracks</a></td>
+<td>按画布比例采样的位置、尺寸，最多 24 个采样点，可跟踪露出边界或移动的入场元素</td>
+<td>原地淡入、两张图混合及复杂背景不一定能形成轨迹</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/amount.ts#L1">motion</a></td>
+<td>按约 1&#x2F;15 秒的间隔算灰度平均绝对差，并折算到统一时间尺度</td>
+<td>相机和主体都贡献变化量。它与七维评分里基于事件的同名动作项含义不同</td>
+</tr>
+</tbody></table>
+<h2 id="四、颜色、画面、文字和声音分别测什么"><a href="#四、颜色、画面、文字和声音分别测什么" class="headerlink" title="四、颜色、画面、文字和声音分别测什么"></a>四、颜色、画面、文字和声音分别测什么</h2><h3 id="4-1-调色板与画面签名"><a href="#4-1-调色板与画面签名" class="headerlink" title="4.1 调色板与画面签名"></a>4.1 调色板与画面签名</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/colour.ts#L35">colour.ts</a> 在每个镜头内部最多取 5 帧。先将每个 RGB 通道量化为 4 位，最多形成 4096 个桶。按像素数量从大到小合并相近的颜色，距离使用 Lab 空间的 CIE76 色差，合并阈值为 12。按占比保留至少占 2% 的前 6 个色簇。边界上出现最多的色簇被当作背景，未必是全图面积最大的颜色。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 两组输入都是已转换到 CIE Lab 的三元组。</span></span><br><span class="line"><span class="keyword">const</span> <span class="title function_">deltaE</span> = (<span class="params">a, b</span>) =&gt; <span class="title class_">Math</span>.<span class="title function_">hypot</span>(...a.<span class="title function_">map</span>(<span class="function">(<span class="params">x,i</span>) =&gt;</span> x - b[i]))</span><br><span class="line"><span class="keyword">const</span> <span class="title function_">sampleStep</span> = frames =&gt; <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">1</span>, <span class="title class_">Math</span>.<span class="title function_">ceil</span>(frames / <span class="number">240</span>))</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="title function_">sampleStep</span>(<span class="number">300</span>))  <span class="comment">// 2，所以一共取 150 张</span></span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/signature.ts#L11">signature.ts</a> 每隔若干帧取一张图，缩成 16 × 16 灰度图，最多保留 240 张。我们的 300 帧输入最终只存了 <code>150 × 16 × 16 = 38,400</code> 个灰度字节，再编码成 Base64。这足够快速比较明暗布局，却会丢掉颜色和大量纹理。第六节的换色实验正好能验证这个取舍。</p>
+<h3 id="4-2-节奏曲线与卡顿"><a href="#4-2-节奏曲线与卡顿" class="headerlink" title="4.2 节奏曲线与卡顿"></a>4.2 节奏曲线与卡顿</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/rhythm.ts#L18">rhythm.ts</a> 每隔 <code>max(1, round(fps/10))</code> 帧检查一次。任意通道变化超过 12 的像素比例构成一条曲线。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/picture.ts#L15">比较阶段</a> 将两边插值到 0.1 秒间隔，用权重 <code>[1,2,1]/4</code> 平滑再求相关性。两条曲线都近乎平坦时看均值差，只有一条平坦时得分为 0。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">changeRatio</span>(<span class="params">a, b</span>) &#123;</span><br><span class="line">  <span class="keyword">let</span> hits = <span class="number">0</span></span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">let</span> i = <span class="number">0</span>; i &lt; a.<span class="property">length</span>; i += <span class="number">3</span>) &#123;</span><br><span class="line">    <span class="keyword">if</span> (<span class="title class_">Math</span>.<span class="title function_">max</span>(...[<span class="number">0</span>,<span class="number">1</span>,<span class="number">2</span>].<span class="title function_">map</span>(<span class="function"><span class="params">c</span> =&gt;</span> <span class="title class_">Math</span>.<span class="title function_">abs</span>(a[i+c]-b[i+c]))) &gt; <span class="number">12</span>) hits++</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="keyword">return</span> hits / (a.<span class="property">length</span> / <span class="number">3</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/repeats.ts#L27">重复帧检测</a> 另看逐帧差值。对持续运动的镜头，若某帧差值小于周围典型变化的 30%，且这些低谷呈稳定周期，就可能是重复帧。例如 24 fps 素材放进 30 fps 时间线，平均每 5 个输出帧需要重复 1 个。静止画面也会连续相同，所以还要先确认镜头持续运动。</p>
+<h3 id="4-3-OCR、字幕外观与语音识别"><a href="#4-3-OCR、字幕外观与语音识别" class="headerlink" title="4.3 OCR、字幕外观与语音识别"></a>4.3 OCR、字幕外观与语音识别</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/describe/parts.ts#L101">readReference()</a> 将画面测量、OCR、语音识别和抽帧分开调度，依据 CPU 预算决定本地任务是否并行。下列是调用关系的简写，省略缓存、异常和进度回调。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> track = reader ? <span class="title function_">cuesOf</span>(<span class="keyword">await</span> <span class="title function_">readSamples</span>(rt, video, reader, &#123;&#125;)) : <span class="literal">undefined</span></span><br><span class="line"><span class="keyword">const</span> text = track ? <span class="keyword">await</span> <span class="title function_">withCaptionLook</span>(rt, video, track) : <span class="literal">undefined</span></span><br><span class="line"><span class="keyword">const</span> transcript = transcriber</span><br><span class="line">  ? <span class="keyword">await</span> <span class="title function_">transcribe</span>(rt, video, transcriber, language)</span><br><span class="line">  : <span class="literal">undefined</span></span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/text/look.ts#L1">字幕外观检测</a> 以文字框为起点，在框外围寻找颜色稳定、与更外围画面有明显色差的带状区域。候选底板至少要与周围相差约 15 ΔE，还要检查边界和多帧一致性。透底时利用背景变化估计透明度。没有底板时，检查字形内部颜色与四周包围关系来区分填色、描边和阴影。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/text/reveal.ts#L80">出现方式</a> 另看逐行随时间变化的表现。</p>
+<p>OCR 给出屏幕上的文字，ASR 给出实际说出的词句。两者时间重叠可以帮助判断某一行是否对应对白，出镜讲话和画外旁白仍需结合画面。缺少读取器或转写失败会留下未知项，不能把它解释成原片没有文字或声音。</p>
+<h3 id="4-4-音量、静音与音画对齐"><a href="#4-4-音量、静音与音画对齐" class="headerlink" title="4.4 音量、静音与音画对齐"></a>4.4 音量、静音与音画对齐</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/sound/measure.ts#L282">声音测量</a> 读取单声道 PCM。采样率为 22050 Hz，频谱窗口 1024 个采样点，步长 256，约每 11.6 毫秒更新一个长约 46.4 毫秒的窗口。音量按 RMS 换算为 dBFS，最低记作 −90 dBFS。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">dbfs</span>(<span class="params">pcm</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> power = pcm.<span class="title function_">reduce</span>(<span class="function">(<span class="params">sum,s</span>) =&gt;</span> sum + s*s, <span class="number">0</span>) / <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">1</span>, pcm.<span class="property">length</span>)</span><br><span class="line">  <span class="keyword">return</span> power &gt; <span class="number">0</span> ? <span class="title class_">Math</span>.<span class="title function_">max</span>(-<span class="number">90</span>, <span class="number">10</span>*<span class="title class_">Math</span>.<span class="title function_">log10</span>(power)) : -<span class="number">90</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>低于 −50 dBFS 且持续至少 0.3 秒才算静音段。检测声音起点用的是频谱通量。对每一帧频谱取对数压缩后的幅度，只对比上一帧增长的部分求和。这样一个突然出现的声音会形成峰值，而持续的声音会逐渐回落。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 输入是前一窗、当前窗的对数压缩幅度谱。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">positiveFlux</span>(<span class="params">prev, now</span>) &#123;</span><br><span class="line">  <span class="keyword">return</span> now.<span class="title function_">reduce</span>(<span class="function">(<span class="params">s, a, k</span>) =&gt;</span> s + <span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, a - prev[k]), <span class="number">0</span>)</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/sound/measure.ts#L144">onsetsOf()</a> 在左右各 3 个步长的邻域里找峰。判定会参考局部均值的 1.5 倍、全局 99.5 百分位的 5% 和绝对噪声门限。至少找到 4 个起点后才对包络计算自相关，在 50 到 210 BPM 范围内寻找有规律重复的周期。画面切点或运动事件与声音起点、节拍的时间差不超过约 70 毫秒时计为对齐。该项回答声音何时发生。区分讲话、环境声和音效要借助听审或额外识别。声音也不进入后文的七维总分。</p>
+<h2 id="五、测量数据怎样变成可编辑工程"><a href="#五、测量数据怎样变成可编辑工程" class="headerlink" title="五、测量数据怎样变成可编辑工程"></a>五、测量数据怎样变成可编辑工程</h2><h3 id="5-1-结构可以复用，画面风格靠什么还原"><a href="#5-1-结构可以复用，画面风格靠什么还原" class="headerlink" title="5.1 结构可以复用，画面风格靠什么还原"></a>5.1 结构可以复用，画面风格靠什么还原</h3><p>判断两者的区别，可以看替换主体后哪些特征仍由工程参数直接控制。假设把咖啡广告里的陶瓷杯换成玻璃杯，模板可以沿用第 3 秒切入特写、持续推近 2 秒的安排。玻璃杯的透光、反射和边缘高光需要在新素材或场景里重新实现。两段视频可以有相同的剪辑节奏，却呈现出不同的视觉风格。</p>
+<div class="pp-fig" id="pp-fig-2"><div class="pp-caption">图 2　复用剪辑结构后，画面风格从哪里来？</div><div class="pflow"><div class="bx dark"><b>参考视频与新内容需求</b></div><div class="arr">↓</div><div class="splitx"><div class="branch"><div class="bx blue"><b>脚本测量</b><span>镜头边界、运镜、颜色、文字框与局部变化</span></div><div class="arr">↓</div><div class="bx blue"><b>可复用的参数</b><span>第 3 秒切到特写，推近 2 秒。识别成功时，还可沿用字幕区域、描边和强调色。</span></div></div><div class="branch"><div class="bx gold"><b>Agent 观察参考帧</b><span>结合测量和连拍图，判断媒介、光线、材质与关键动作</span></div><div class="arr">↓</div><div class="bx gold"><b>需要重新制作的内容</b><span>逆光中的蒸汽、杯壁反射、焦点从杯沿移到标志。选择合适素材或重新制作。</span></div></div></div><div class="arr">↓</div><div class="bx green"><b>逐镜组装可编辑工程</b><span>结构模板安排镜头，素材和场景决定最终画面。</span></div><div class="arr">↓</div><div class="bx "><b>同一时刻对照参考帧与渲染帧</b><span>检查位置、大小、颜色、出现时刻及动作方式。</span></div><div class="arr">↓</div><div class="splitx"><div class="bx blue"><b>↶ 时间或位置偏差</b><span>修正镜头、轨道或场景参数后重新预览。</span></div><div class="bx gold"><b>↶ 材质或画面偏差</b><span>修改场景、重选或重新生成镜头后再对照。</span></div></div><div class="arr">↓</div><div class="bx green"><b>修正并确认后，进入整片检查</b></div></div></div>
+
+<table>
+<thead>
+<tr>
+<th>层次</th>
+<th>以一条咖啡广告为例</th>
+<th>实现依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>直接复用结构</td>
+<td>第 3 秒切到产品特写，镜头持续 2 秒并缓慢推近。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/template/structure.ts#L110"><code>templateFrom()</code></a> 保存镜头帧数、转场、推拉和平移参数，供新内容按同一时间线编排。</td>
+</tr>
+<tr>
+<td>有条件复用外观</td>
+<td>字幕在画面底部，白字带描边，价格用强调色。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/template/structure.ts#L88"><code>captionsOf()</code></a> 结合文字框和识别到的 <code>captionLook</code> 生成字幕样式。缺少观测时会使用默认值。</td>
+</tr>
+<tr>
+<td>重新制作视觉效果</td>
+<td>逆光中的蒸汽、杯壁反射、焦点从杯沿移到标志。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/video-replication.md#L29">严格复刻规范</a> 要求看帧填写媒介、风格和动作机制。Agent 选择匹配的镜头或重新制作，再核对实际画面。</td>
+</tr>
+</tbody></table>
+<p><strong>脚本测到了什么，模板就会复用什么吗？</strong> <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/template/structure.ts#L197"><code>measureOf()</code></a> 为模板填充重建镜头起止帧和运镜参数时，将 <code>background</code>、<code>palette</code> 和 <code>events</code> 分别初始化为 <code>&#39;&#39;</code>、<code>[]</code> 和 <code>[]</code>。这说明原片的调色板与局部事件列表不会通过这个对象直接应用到新素材。其他制作环节仍能查阅原始测量报告和参考帧。</p>
+<p><strong>视觉风格怎样进入成片？</strong> <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/video-replication.md#L29">严格复刻规范</a> 要求 Agent 根据实际画面填写媒介、风格和动作机制。采用可选的 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/scene/author.ts#L77"><code>writeScene()</code> 路径</a> 时，视觉模型会读取带时间标记的参考帧，按画面编写场景，再<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/scene/author.ts#L170">对照同一时刻的渲染帧修正 HTML</a>。使用实拍或生成片段时，最终质感还取决于素材本身。</p>
+<p>用简化的数据流看会更清楚。下面的对象只列关键字段，不能直接当项目文件使用。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 对照 template/structure.ts 的数据流示意。</span></span><br><span class="line"><span class="keyword">const</span> editable = &#123;</span><br><span class="line">  <span class="attr">frames</span>: end - start,         <span class="comment">// 时间轴直接消费</span></span><br><span class="line">  <span class="attr">camera</span>: &#123; zoom, pan &#125;,       <span class="comment">// 可以变成渲染参数</span></span><br><span class="line">  <span class="attr">words</span>: [&#123; box, <span class="keyword">from</span>, to &#125;]   <span class="comment">// 位置和时段，文字内容留给新稿</span></span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">const</span> visualBrief = &#123;</span><br><span class="line">  <span class="attr">medium</span>: <span class="string">&#x27;实拍&#x27;</span>,</span><br><span class="line">  <span class="attr">style</span>: <span class="string">&#x27;侧逆光、浅景深、玻璃杯边缘有一圈高光&#x27;</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>第二个对象里的描述不能直接送进浏览器渲染。它需要被落实到灯光、素材、场景或生成请求上。即使两个视频都写着“浅景深”，焦点打在杯身还是背景，得看真实输出帧。<strong>这套实现最确定的是结构与时间参数的复用，风格还原需要逐镜验证。</strong></p>
+<h3 id="5-2-图文画布与视频-Studio"><a href="#5-2-图文画布与视频-Studio" class="headerlink" title="5.2 图文画布与视频 Studio"></a>5.2 图文画布与视频 Studio</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/image-workflow.md#L11">图文流程</a>先把多张参考图拼成编号总览，再分析标题层级、主图占比、对齐留白、字体配色和翻页顺序。Agent 制定页面计划，将文字、图片和装饰分层写入 HTML&#x2F;CSS。浏览器逐页渲染 PNG，参考图和成品上下对照，复核后导出图片与工程包。</p>
+<div class="pp-fig" id="pp-fig-3"><div class="pp-caption">图 3　为什么换标题时可以保留原有版式？</div><div class="pflow"><div class="bx dark"><b>参考图片与新文案</b></div><div class="arr">↓</div><div class="bx blue"><b>编号总览</b><span>先看整组的页面顺序，再看单页排版。</span></div><div class="arr">↓</div><div class="bx gold"><b>判断标题层级、主图比例、对齐与留白</b><span>记录字体、配色和页面之间的共性。</span></div><div class="arr">↓</div><div class="splitx"><div class="bx blue"><b>文字、标题与标注</b><span>设定文字内容、字号、字色和层级。</span></div><div class="bx blue"><b>主图、背景与装饰</b><span>设定素材、裁切范围、位置和前后关系。</span></div></div><div class="arr">↓</div><div class="bx "><b>组装每页 HTML 与 CSS</b><span>用图层标记和内容标记保留编辑入口。</span></div><div class="arr">↓</div><div class="bx gold"><b>浏览器渲染，逐页和整组对照</b><span>核对错字、遮挡、裁切、留白与页序。</span></div><div class="arr">↓</div><div class="splitx"><div class="bx gold"><b>↶ 需要修改</b><span>在 Canvas 修正对应层或页面，再渲染检查。</span></div><div class="bx green"><b>检查通过</b><span>导出 PNG，保留可编辑页面和工程包。</span></div></div></div></div>
+
+<p><strong>Canvas</strong></p>
+<p><a target="_blank" rel="noopener" href="https://static.popost.ai/readme/video-showcase-20261129/carousel-edit-22a9b0a16abd.mp4">官方画布操作录屏</a> · <a target="_blank" rel="noopener" href="https://static.popost.ai/readme/video-showcase-20261129/carousel-edit-20d028fd07de.gif">画布操作动图</a></p>
+<ul>
+<li><strong>画布和图层面板</strong>可改标题、正文、字号和颜色，移动图层，调整前后顺序，替换或裁切图片。</li>
+<li><strong>底部缩略图和代码面板</strong>支持复制、删除和重排页面，以及修改页面 HTML 和样式。每页保存为独立文件。</li>
+</ul>
+<p><strong>Studio</strong></p>
+<p><a target="_blank" rel="noopener" href="https://static.popost.ai/readme/video-studio-20261203-067aaf3db1da/case-04/zh.html">打开官方中文交互示例</a> · <a target="_blank" rel="noopener" href="https://static.popost.ai/readme/video-showcase-20261129/video-studio-edit-8d86f315bd69.mp4">Studio 操作录屏</a> · <a target="_blank" rel="noopener" href="https://static.popost.ai/readme/video-showcase-20261129/video-studio-edit-0afe46f86402.gif">操作动图</a></p>
+<ul>
+<li><strong>中央预览区</strong>可同步对照原片和复刻片。选中元素后，侧栏、时间线和属性面板联动。</li>
+<li><strong>媒体、元素和字幕面板</strong>可换素材、逐条改字幕、调节文字样式、位置、尺寸和动效。</li>
+<li><strong>底部时间线</strong>可重排、复制、拆分镜头，移动或裁剪元素和音频片段。支持导出 MP4 或剪映 &#x2F; CapCut 草稿。</li>
+</ul>
+<p><strong>为什么可以局部修改？</strong> <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/editor-contract.md">图文画布</a>以每页 HTML 为排版依据，<code>data-layer-id</code> 标记图层，<code>data-slot</code> 标记可编辑内容。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/video-editing.md">Studio</a> 的预览、时间线和属性面板指向同一工程对象。独立广告标题改字后，原商品镜头可以继续使用。印在包装里的文字、已压入视频的字幕或人物动作，通常要换素材、修图或重做片段。</p>
+<p><strong>为什么能减少重复渲染？</strong> <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/render/chunks.ts#L1">分块缓存</a>根据画面状态、素材字节、字体和渲染参数计算缓存键。局部修改后，未受影响的片段可直接复用。若修改共享字体或跨镜转场，多个片段都可能失效。最终 MP4 仍需重新合成。</p>
+<p><strong>本地与云端。</strong> 两个编辑器都由本机服务提供浏览器界面。账号已连接且同步开关开启时，最终导出和编辑保存会触发工程同步。<code>--cloud off</code> 关闭工程同步。链接解析和外部模型请求有各自的联网路径，部分高级导出受账号套餐限制。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/host-editor.md#L47">同步及导出说明</a></p>
+<h3 id="5-3-局部改一个标题，多少帧要重新渲染"><a href="#5-3-局部改一个标题，多少帧要重新渲染" class="headerlink" title="5.3 局部改一个标题，多少帧要重新渲染"></a>5.3 局部改一个标题，多少帧要重新渲染</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/compile/index.ts#L80">buildPage()</a> 将工程编译成可以按帧定位的页面。在 30 fps 的工程里，一条字幕覆盖半开区间 <code>[30,90)</code> 时，第 30 帧显示，第 90 帧消失，总共 60 帧。预览和离线渲染都可以根据帧号求当前状态。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">function</span> <span class="title function_">progress</span>(<span class="params">frame, start, end</span>) &#123;</span><br><span class="line">  <span class="keyword">if</span> (frame &lt; start || frame &gt;= end) <span class="keyword">return</span> <span class="literal">null</span></span><br><span class="line">  <span class="keyword">return</span> (frame - start) / (end - start)</span><br><span class="line">&#125;</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>([<span class="number">29</span>,<span class="number">30</span>,<span class="number">60</span>,<span class="number">90</span>].<span class="title function_">map</span>(<span class="function"><span class="params">f</span> =&gt;</span> <span class="title function_">progress</span>(f,<span class="number">30</span>,<span class="number">90</span>)))</span><br><span class="line"><span class="comment">// [null, 0, 0.5, null]</span></span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/render/chunks.ts#L117">frameKey()</a> 将标记内容、素材字节的哈希、场景时间与文件状态等组合成帧键。视频素材的临时路径可以变化，内容相同时仍能命中缓存。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/render/chunks.ts#L130">chunkKey()</a> 再把渲染设置和有序帧键组合起来。因此一个字改动影响 60 帧时，实际重算的最小单位还取决于这些帧落在哪些分块里。缓存复用后，<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/render/index.ts#L143">renderVideo()</a> 组织输出与编码。</p>
+<h2 id="六、两个视频如何配对，七个分数怎么算"><a href="#六、两个视频如何配对，七个分数怎么算" class="headerlink" title="六、两个视频如何配对，七个分数怎么算"></a>六、两个视频如何配对，七个分数怎么算</h2><h3 id="6-1-先配对，再计算相似度"><a href="#6-1-先配对，再计算相似度" class="headerlink" title="6.1 先配对，再计算相似度"></a>6.1 先配对，再计算相似度</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/commands/read.ts#L445">compare</a> 可以读取两条视频，也能直接比较两份已有的测量 JSON。脚本将帧号按各自帧率转换为秒，再按对象类型配对。候选按代价从低到高进行一对一贪心匹配。IoU 指交集与并集之比。</p>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>匹配条件</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>切镜点</td>
+<td>默认容差为参考片的 2 帧。若整体平移可增加匹配数并满足最低覆盖，可校正最多 0.5 秒的统一偏移。</td>
+<td>单个切点错位会影响结构分。按时间配对不足参考切点一半时，转场项还会尝试相对位置配对。</td>
+</tr>
+<tr>
+<td>镜头</td>
+<td>两个时间区间的 IoU 至少为 0.5，优先选重合度高的一对。</td>
+<td>影响镜头时长、运镜和色彩比较。</td>
+</tr>
+<tr>
+<td>局部动作</td>
+<td>起点时间差不超过 0.5 秒，矩形 IoU 至少为 0.2。代价为 <code>dt / 0.5 + 1 − IoU</code>。</td>
+<td>两个动作都存在，也可能因偏移过大而无法配对。</td>
+</tr>
+</tbody></table>
+<p>配对函数见 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/pair.ts#L26">pair.ts</a>。匹配数量为 M，两侧数量为 A 和 B 时，<code>F1 = 2M / (A + B)</code>。两侧都为空时，配对函数的 F1 取 1，最终是否纳入总分还取决于该项的样本数。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 两个候选动作的配对代价。dt 以秒为单位，iou 比较空间框。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">cost</span>(<span class="params">dt, iou</span>) &#123;</span><br><span class="line">  <span class="keyword">if</span> (<span class="title class_">Math</span>.<span class="title function_">abs</span>(dt) &gt; <span class="number">0.5</span> || iou &lt; <span class="number">0.2</span>) <span class="keyword">return</span> <span class="title class_">Infinity</span></span><br><span class="line">  <span class="keyword">return</span> <span class="title class_">Math</span>.<span class="title function_">abs</span>(dt) / <span class="number">0.5</span> + <span class="number">1</span> - iou</span><br><span class="line">&#125;</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="title function_">cost</span>(<span class="number">15</span>/<span class="number">30</span>, <span class="number">1</span>), <span class="title function_">cost</span>(<span class="number">16</span>/<span class="number">30</span>, <span class="number">1</span>)) <span class="comment">// 1, Infinity</span></span><br></pre></td></tr></table></figure>
+
+<p>这一帧的区别发生在配对阶段。跑到第 16 帧时，哪怕两个框的重叠率是 100%，也已经进入未匹配分支。贪心配对还会遇到多个候选争用同一对象的问题，所以排查低分时应同时看未配对事件。</p>
+<h3 id="6-2-七个维度的计算公式"><a href="#6-2-七个维度的计算公式" class="headerlink" title="6.2 七个维度的计算公式"></a>6.2 七个维度的计算公式</h3><p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/index.ts#L18">scoreMeasures()</a> 使用 TypeScript 公式计算，输出每项的 <code>score</code>、样本数 <code>n</code>、明细 <code>detail</code> 以及总分 <code>composite</code>。下表中，涉及逐对计算的项目会对有效配对结果取均值。</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>计算方法</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>镜头结构 <code>structure</code></td>
+<td><code>0.6 × 切点 F1 + 0.2 × 时间准确度 + 0.2 × 镜头长度相似度</code>。时间准确度按配对误差相对容差线性扣分。长度比取短时长除以长时长，参考镜头未配对时按 0 计。</td>
+</tr>
+<tr>
+<td>转场 <code>transitions</code></td>
+<td>无方向等参数时，为 <code>0.6 × 类型分 + 0.4 × 时间区间 IoU</code>。有参数时，类型、重合度、参数权重分别为 0.5、0.3、0.2。相同类型取 1，指定近似组合取 0.5。两次硬切的重合项固定为 1。</td>
+</tr>
+<tr>
+<td>摄像机运动 <code>camera</code></td>
+<td><code>0.3 × 类型分 + 0.7 × exp(−速度误差 / 0.03)</code>。速度误差取缩放率与横纵平移率差向量的二范数。任一侧运镜未知时跳过该对。</td>
+</tr>
+<tr>
+<td>元素动作 <code>motion</code></td>
+<td><code>事件 F1 × 平均配对质量</code>。每对质量由开始时间与动作属性各占一半。时间项为 <code>exp(−max(0, dt − 1/fps) / 0.2)</code>。属性项比较类型、出现方式、缓动、时长比及适用时的方向。</td>
+</tr>
+<tr>
+<td>视觉节奏 <code>rhythm</code></td>
+<td>对变化像素比例曲线按 0.1 秒重采样，平滑后计算相关性，负值截为 0。两侧都趋于平坦时改用均值差。</td>
+</tr>
+<tr>
+<td>色彩 <code>colour</code></td>
+<td><code>0.4 × exp(−背景色差 / 20) + 0.6 × exp(−调色板距离 / 20)</code>。使用 Lab 色差，调色板按颜色占比双向比较最近色簇。</td>
+</tr>
+<tr>
+<td>画面特征 <code>picture</code></td>
+<td>按同一时刻匹配缩略图，灰度值相关性与梯度幅值相关性各占 50%。细节在缩小后可能消失。</td>
+</tr>
+</tbody></table>
+<p><strong>总分计算。</strong> 默认七个权重均为 1。每项先舍入至三位小数。只纳入 <code>n &gt; 0</code> 且权重大于 0 的维度，按有效权重归一化，总分再舍入到三位小数。样本数量不直接充当权重。两侧都没有检测到动作时，运动项跳过。只有一侧检测到动作时，运动项记 0。</p>
+<p><strong>为什么结构相近容易拿到高分？</strong> 七项均有有效样本且使用默认等权设置时，镜头结构、转场、运镜、元素动作和节奏合计占 <code>5 / 7 ≈ 71.43%</code>。其余两项比较色彩及缩略图的灰度和边缘分布。七项中没有单独衡量布光方式、材质质感或跨镜头美术一致性的指标。若有维度缺少样本或调整了权重，实际占比也会变化。</p>
+<p><strong>逐镜诊断。</strong> <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/shots.ts#L245">compareShots()</a>按相对切点做分段时间映射，比较可用的画面、颜色、运动、文字和转场项，输出 <code>worst</code> 及差异原因。<code>worst</code> 是相对排名，满分镜头也可能入列。两侧都有 OCR 结果时，逐镜文字项主要比较行数、大小和位置。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/tracks.ts#L87">compareTracks()</a>另列轨迹差异。两者都不回填整片总分，音频和商品身份也不在七维公式内。</p>
+<p>公式出处：<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/time.ts#L15">时间维度</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/picture.ts#L31">图像维度</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/weights.ts#L8">权重和常量</a></p>
+<p><strong>四个容易误读的细节</strong></p>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/time.ts#L96">运镜</a> 的类别相同给 1，仅一侧静止给 0，其他不同的已知类型给 0.5。缩放和平移误差再按指数衰减。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/picture.ts#L43">调色板距离</a> 先对参考侧每一种颜色找目标侧最近色，按参考侧占比求均值，再交换方向做一遍，两次结果取平均。这样目标侧多出的主色也会影响得分。先逐镜算指数再平均，通常不能把平均色差直接代入指数复算整片。</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/picture.ts#L74">画面相关性</a> 既看灰度值，也看每个像素向右和向下的绝对差之和。两张图都极度平坦时改用亮度均值差，梯度太平坦时复用灰度项。相关性对整体亮度平移并不敏感。</li>
+<li>节奏的标准差小于 0.005 时按平坦曲线处理。两侧都平坦时用 <code>1 − min(1, 10 × 均值差绝对值)</code>。视觉节奏和音轨的 BPM 属于不同测量。</li>
+</ul>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 单对事件的时间项、单对镜头的色彩项与整片汇总，均为公式改写。</span></span><br><span class="line"><span class="keyword">const</span> <span class="title function_">timeCredit</span> = (<span class="params">dt, fps</span>) =&gt;</span><br><span class="line">  <span class="title class_">Math</span>.<span class="title function_">exp</span>(-<span class="title class_">Math</span>.<span class="title function_">max</span>(<span class="number">0</span>, <span class="title class_">Math</span>.<span class="title function_">abs</span>(dt) - <span class="number">1</span>/fps) / <span class="number">0.2</span>)</span><br><span class="line"><span class="keyword">const</span> <span class="title function_">colourCredit</span> = (<span class="params">bg, pal</span>) =&gt;</span><br><span class="line">  <span class="number">0.4</span> * <span class="title class_">Math</span>.<span class="title function_">exp</span>(-bg/<span class="number">20</span>) + <span class="number">0.6</span> * <span class="title class_">Math</span>.<span class="title function_">exp</span>(-pal/<span class="number">20</span>)</span><br><span class="line"><span class="keyword">function</span> <span class="title function_">aggregate</span>(<span class="params">dimensions, weights = &#123;&#125;</span>) &#123;</span><br><span class="line">  <span class="keyword">let</span> numerator = <span class="number">0</span>, denominator = <span class="number">0</span></span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">const</span> [name, d] <span class="keyword">of</span> <span class="title class_">Object</span>.<span class="title function_">entries</span>(dimensions)) &#123;</span><br><span class="line">    <span class="keyword">const</span> w = weights[name] ?? <span class="number">1</span></span><br><span class="line">    <span class="keyword">if</span> (d.<span class="property">n</span> &gt; <span class="number">0</span> &amp;&amp; w &gt; <span class="number">0</span>) &#123;</span><br><span class="line">      numerator += w * d.<span class="property">score</span></span><br><span class="line">      denominator += w</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="keyword">return</span> denominator ? <span class="title class_">Math</span>.<span class="title function_">round</span>(<span class="number">1000</span>*numerator/denominator)/<span class="number">1000</span> : <span class="number">0</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="6-3-相似度与交付验收怎样分工"><a href="#6-3-相似度与交付验收怎样分工" class="headerlink" title="6.3 相似度与交付验收怎样分工"></a>6.3 相似度与交付验收怎样分工</h3><div class="pp-fig" id="pp-fig-4"><div class="pp-caption">图 4　MP4 已经导出，为什么还要验收？</div><div class="pflow"><div class="bx dark"><b>预检通过，渲染成片</b><span>artifactReady = true，仍可能处于 needs_review</span></div><div class="arr">↓</div><div class="splitx"><div class="branch"><div class="bx blue"><b>参考片和成片分别测量</b><span>脚本计算七维分数。</span></div><div class="arr">↓</div><div class="bx blue"><b>定位问题镜头</b><span>逐镜诊断、轨迹差异与关键时刻对照图。</span></div></div><div class="branch"><div class="bx gold"><b>逐镜对照并听审</b><span>核对视觉风格、主体、动作与声音。</span></div><div class="arr">↓</div><div class="bx gold"><b>记录复核证据</b><span>记录对应的片段、画面和动作前后状态。</span></div></div></div><div class="arr">↓</div><div class="bx "><b>关键要求是否满足？</b><span>结合测量、画面和声音进行判断。</span></div><div class="arr">↓</div><div class="splitx"><div class="bx gold"><b>↶ 发现偏差</b><span>改素材、场景或时间线，再渲染并检查。</span></div><div class="bx blue"><b>符合内容要求</b><span>继续核对文件指纹及审核证据。</span></div></div><div class="arr">↓</div><div class="bx "><b>审核证据是否完整并对应当前版本？</b><span>参考片、成片、帧率、帧数和事件证据都要匹配。</span></div><div class="arr">↓</div><div class="splitx"><div class="bx gold"><b>↶ 缺失或版本已变</b><span>按当前成片重新复核并补充证据。</span></div><div class="bx green"><b>校验通过 · accepted</b><span>交付成片和可编辑工程。</span></div></div></div></div>
+
+<p>评分帮助复核者定位差异。严格复刻还要求提交与当前成片对应的审核证据。图中的返工由 Agent 或操作者发起，<code>compare</code> 不会自动改写工程。</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>重点检查</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>工程预检</td>
+<td>文件与字体缺失、镜头时长、轨道越界、转场重叠、场景脚本错误</td>
+<td>生成问题列表，修正工程后再次检查。</td>
+</tr>
+<tr>
+<td>实际画面</td>
+<td>空白、文字溢出、图片加载、异常裁切、卡顿和重复帧</td>
+<td>输出问题位置或抽帧复查。检测主体被裁切需先标记主体位置。</td>
+</tr>
+<tr>
+<td>整片与逐镜对比</td>
+<td>结构、转场、运镜、元素运动、节奏、色彩、画面特征</td>
+<td>给出整片得分，另列差异镜头、原因和对照时刻。</td>
+</tr>
+<tr>
+<td>字幕与声音</td>
+<td>字号、背景对比度、音画同步、台词遗漏、重复或截断</td>
+<td>配合 OCR、语音识别及听审确认。</td>
+</tr>
+<tr>
+<td>内容与交付</td>
+<td>人物和商品是否一致，关键动作是否完整，审核是否对应当前成片</td>
+<td>核对画面与要求。严格复刻用文件指纹绑定审核证据，改动后复核。</td>
+</tr>
+<tr>
+<td>图文检查</td>
+<td>错字、缺图、遮挡、裁切、对齐、页序与整组风格</td>
+<td>逐页看图，再对整组缩略图复核。</td>
+</tr>
+</tbody></table>
+<p>严格复刻时，渲染成功可以同时返回 <code>artifactReady: true</code>、<code>requirementsMet: null</code> 和 <code>qualityStatus: needs_review</code>。复核程序校验参考片和成片的 SHA-256、帧数、帧率、动作证据和剪接连续性。动态事件至少需要两份不同的有效帧证据。成片改变后，旧文件的验收结论失效。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/render/seen.ts#L1">审核记录</a>可以确认某个版本的镜头是否生成了对照图，无法证明复核者实际查看过图片。商品身份、表演质量和关键动作含义仍依赖视觉判断。严格复刻的最终通过状态为 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/commands/replication.ts#L225"><code>accepted</code></a>。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/replication/check.ts#L127">assessReplication()</a> 先解析审核记录，再核对参考文件指纹、需求版本、当前成片与逐条证据。对照时可以把三类结果放在一起读。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 已有两份 Measure、复刻要求、审核记录和成片元数据时的调用方式</span></span><br><span class="line"><span class="keyword">const</span> summary = <span class="title function_">scoreMeasures</span>(reference, rendered)</span><br><span class="line"><span class="keyword">const</span> diagnosis = <span class="title function_">compareShots</span>(reference, rendered)</span><br><span class="line"><span class="keyword">const</span> review = <span class="title function_">assessReplication</span>(contract, evidence, actualArtifact)</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(summary.<span class="property">composite</span>, diagnosis.<span class="property">worst</span>, review.<span class="property">qualityStatus</span>)</span><br></pre></td></tr></table></figure>
+
+<h3 id="6-4-九组实验与手算复核"><a href="#6-4-九组实验与手算复核" class="headerlink" title="6.4 九组实验与手算复核"></a>6.4 九组实验与手算复核</h3><p><strong>方法。</strong> 在 Node.js 24.15.0 中构造棋盘格 RGB 数组，模拟 10 秒、30 fps 的两路解码结果。参考序列在第 1 秒出现白色矩形，第 3、6 秒切换背景。实验直接调用仓库的检测、特征提取与评分函数。各项范围为 0 到 1，越高表示测得的特征越接近。</p>
+<table>
+<thead>
+<tr>
+<th>组别</th>
+<th>唯一变化</th>
+<th align="right">结构</th>
+<th align="right">转场</th>
+<th align="right">运镜</th>
+<th align="right">动作</th>
+<th align="right">节奏</th>
+<th align="right">色彩</th>
+<th align="right">画面</th>
+<th align="right">综合</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>基线</td>
+<td>参考与自身</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr>
+<td>A</td>
+<td>切点从 6 秒移到 7 秒</td>
+<td align="right">0.667</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0.465</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right"><strong>0.876</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>矩形晚 9 帧</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0.632</td>
+<td align="right">0.995</td>
+<td align="right">1</td>
+<td align="right">0.970</td>
+<td align="right"><strong>0.942</strong></td>
+</tr>
+<tr>
+<td>C</td>
+<td>删除矩形</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0.997</td>
+<td align="right">0.979</td>
+<td align="right">0.823</td>
+<td align="right"><strong>0.828</strong></td>
+</tr>
+<tr>
+<td>D</td>
+<td>矩形晚 15 帧</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0.548</td>
+<td align="right">0.994</td>
+<td align="right">1</td>
+<td align="right">0.953</td>
+<td align="right"><strong>0.928</strong></td>
+</tr>
+<tr>
+<td>E</td>
+<td>矩形晚 16 帧</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0.994</td>
+<td align="right">1</td>
+<td align="right">0.953</td>
+<td align="right"><strong>0.850</strong></td>
+</tr>
+<tr>
+<td>F</td>
+<td>两边都没有矩形</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">跳过</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr>
+<td>G</td>
+<td>只清空目标侧事件记录</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right"><strong>0.857</strong></td>
+</tr>
+<tr>
+<td>H</td>
+<td>仅改变冷暖配色，保持灰度签名一致</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0.122</td>
+<td align="right">1</td>
+<td align="right"><strong>0.875</strong></td>
+</tr>
+</tbody></table>
+<p><strong>A 组：为什么转场满分，结构只有 0.667？</strong> 两个切点只配上一对，F1 为 0.5。这一对时刻完全吻合，且两边都是硬切，转场样本数为 1。三个镜头的时长由 3、3、4 秒变为 3、4、3 秒。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">镜头长度相似度 = (1 + 3/4 + 3/4) / 3 = 0.833333</span><br><span class="line">结构分 = 0.6 × 0.5 + 0.2 × 1 + 0.2 × 0.833333 ≈ 0.667</span><br></pre></td></tr></table></figure>
+
+<p><strong>B 组：为什么局部动作晚 0.3 秒，总分仍有 0.942？</strong> 唯一事件成功配对，属性一致，事件 F1 和属性分均为 1。时间项豁免参考片的一帧误差。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">时间分 = exp(−(9/30 − 1/30) / 0.2) ≈ 0.264</span><br><span class="line">动作分 = 1 × (0.5 × 0.264 + 0.5 × 1) ≈ 0.632</span><br><span class="line">综合分 = (4 + 0.632 + 0.995 + 0.970) / 7 ≈ 0.942</span><br></pre></td></tr></table></figure>
+
+<p><strong>D 与 E 只差一帧。</strong> 延迟 15 帧正好是 0.5 秒，仍能配对。延迟 16 帧超出配对窗口，动作分从 0.548 跌到 0。动作本身仍在画面中。</p>
+<p><strong>C 与 G 的动作分都是 0，原因不同。</strong> C 实际删除了矩形。G 的像素未变，仅清空目标侧的事件记录以模拟漏检。两组的画面分分别是 0.823 和 1。F 组两侧都没有局部事件，动作项退出分母。由此可见，综合分需要结合各维度的样本数、未匹配事件和原始画面解释。</p>
+<p><strong>H 组为什么换了整套配色，画面分仍是 1？</strong> 两路输入保留相同的切点、运动、棋盘格和白色矩形。对灰度为 <code>g</code> 的非白色像素，参考侧使用 <code>RGB(g−32, g+10, g+33)</code>，对照侧使用 <code>RGB(g+32, g−10, g−33)</code>。第一镜测得的背景色从冷蓝 <code>#042E45</code> 变为暖棕 <code>#441A03</code>。两路的灰度签名完全一致，颜色距离却明显增大。</p>
+<p><strong>为什么第一镜 0.656，整片还能有 0.828？</strong> C 组中 <code>compareShots()</code> 返回的三个逐镜分数是 0.656、1、1。简单取平均约为 0.885，与 0.828 不符。整片是按维度汇总，动作只占七项之一。把 C 组整行代入可得 <code>(3 + 0 + 0.997 + 0.979 + 0.823) / 7 ≈ 0.828</code>。</p>
+<div class="pp-fig" id="pp-fig-5"><div class="pp-caption">图 5　配色差异明显，综合分为何仍有 0.875？</div><div class="pflow"><div class="splitx"><div class="swatch cold"><div class="sqtile" aria-hidden="true"></div><div><b>参考侧 · 冷蓝</b><code>#042E45</code></div></div><div class="swatch warm"><div class="sqtile" aria-hidden="true"></div><div><b>对照侧 · 暖棕</b><code>#441A03</code></div></div></div><div class="arr">↓</div><div class="bx "><b>两路合成帧分别进入仓库测量函数</b><span>七项均有效且默认等权时，结构、转场、运镜、动作和节奏合计占 5/7 ≈ 71.43%。</span></div><div class="arr">↓</div><div class="splitx three"><div class="bx gold"><b>色彩 0.122</b><span>背景平均色差 42.845<br/>调色板平均距离 41.877</span></div><div class="bx blue"><b>画面 1.000</b><span>150 对缩略图的灰度值与边缘强度相关性均为 1。</span></div><div class="bx blue"><b>另外五项各 1.000</b><span>结构、转场、运镜、动作、节奏均一致。</span></div></div><div class="arr">↓</div><div class="bx dark"><b>综合分 0.875</b><span>（0.122 + 1 + 5）÷ 7 ≈ 0.875</span></div><div class="arr">↓</div><div class="bx green"><b>复核配色时单看色彩项，再看原帧</b><span>综合分反映七项技术指标，不能换算为风格还原率。</span></div></div></div>
+
+<p><code>(5 + 1 + 0.122) / 7 ≈ 0.875</code>。在七项都有效且等权的情况下，即使色彩项降至 0，只要其余六项满分，综合分仍有 0.857。调色是关键要求时，应单独查看色彩项和对应的参考帧。</p>
+<p><strong>实验边界。</strong> 上述结果验证测量与计分函数在可控输入下的行为。未实测真实 MP4 编解码、复杂人物动作、外部模型及完整生产链路，分值不能解释为真实视频的复刻成功率。</p>
+<h2 id="七、哪些模块来自-HyperFrames-和-rea-video"><a href="#七、哪些模块来自-HyperFrames-和-rea-video" class="headerlink" title="七、哪些模块来自 HyperFrames 和 rea-video"></a>七、哪些模块来自 HyperFrames 和 rea-video</h2><table>
+<thead>
+<tr>
+<th>能力</th>
+<th>来源及使用方式</th>
+<th>代码证据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>视频解码、编码与混音</td>
+<td>运行时调用本机 FFmpeg，解码为像素帧，导出时使用 H.264 编码，有音轨时可混音并编码为 AAC。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/media/ffmpeg.ts#L46">FFmpeg 调用</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/render/encode.ts#L171">编码参数</a></td>
+</tr>
+<tr>
+<td>转场分析与局部事件检测</td>
+<td>部分逻辑由 <a target="_blank" rel="noopener" href="https://github.com/JuneYaooo/rea-video">rea-video</a> 的 <code>transitions.py</code>、<code>motion.py</code> 改写为 TypeScript，涉及 <code>gradual.ts</code>、<code>span.ts</code>、<code>fits.ts</code>、<code>kinds.ts</code>、<code>motion.ts</code>。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/NOTICE#L23">第三方声明</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/motion.ts#L1">事件检测</a></td>
+</tr>
+<tr>
+<td>单元素运动曲线</td>
+<td>从 <a target="_blank" rel="noopener" href="https://github.com/heygen-com/hyperframes/blob/a8332860c396e9224d42b7ea2a9cc8f42918c961/packages/cli/src/measure/curve.ts">HyperFrames 的 curve.ts</a> 移植跟踪与缓动拟合，扩展了路径、峰值速度、回弹和稳定时间等测量。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/move.ts#L8">move.ts</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/easing.ts#L7">easing.ts</a></td>
+</tr>
+<tr>
+<td>视频动效与场景</td>
+<td>维护工具把 HyperFrames 的组件和示例转换为 Popost 场景。GSAP 负责时间动画，Three.js 可选。部分动效设计规则参考 HyperFrames 和 LottieFiles。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/tools/video/port-hyperframes.mjs#L1">移植工具</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/video-motion.md#L319">动效规则出处</a></td>
+</tr>
+<tr>
+<td>参考链接、文字与语音识别、素材生成</td>
+<td>帖子链接由 Popost 公开接口解析。OCR、ASR、配音及素材生成按具体能力接入本地工具、宿主或外部服务。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/commands/link.ts">链接解析</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/references/video-tools.md">工具接入</a></td>
+</tr>
+<tr>
+<td>逐帧渲染</td>
+<td>Popost 编译工程，Playwright 驱动 Chrome&#x2F;Chromium 定位和绘制指定帧，再交给 FFmpeg。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/compile/index.ts#L80">工程编译</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/render/index.ts#L126">渲染入口</a></td>
+</tr>
+<tr>
+<td>评分与验收</td>
+<td>仓库的 <code>score/</code> 实现配对、七维计分及差异定位，<code>replication/</code> 校验计划与复核证据。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/score/index.ts#L18">评分入口</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/replication/check.ts#L127">严格验收</a></td>
+</tr>
+<tr>
+<td>本地编辑</td>
+<td>图文画布由 React 构建，使用 parse5 解析页面。Studio 通过本地预览服务读写视频工程。</td>
+<td><a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/packages/canvas-editor/src/main.tsx">画布入口</a> · <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/preview/README.md">Studio 预览服务</a></td>
+</tr>
+</tbody></table>
+<p><strong>HyperFrames 的复用范围。</strong> <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/assets/video/examples/catalogue.json#L3">示例清单</a>共有 462 项，其中 436 项的来源字段及 HTML 文件头指向 HyperFrames，占 <strong>94.4% 的视频动效示例</strong>。这个比例无法推算整个项目的代码复用率。<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/package.json#L70">依赖清单</a>未列出 HyperFrames 运行时。</p>
+<p><strong>运动检测和运动评分分属不同模块。</strong> <code>motion.ts</code> 提取局部事件，<code>move.ts</code> 拟合单元素曲线，<code>score/time.ts</code> 比较两侧事件。Git 提交 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/commit/c16ae293e2029ba7458b8d12dd6e29b9603676b8">c16ae29</a> 已包含七维评分入口，早于曲线移植提交 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/commit/7083c64bd5dc83b3206378243885ea489dae98b7">7083c64</a>。这些证据确认了模块关系和合入顺序，无法证明所有算法的原创归属。</p>
+<h2 id="八、扩展实验｜从运动像素反求一条可编辑的贝塞尔曲线"><a href="#八、扩展实验｜从运动像素反求一条可编辑的贝塞尔曲线" class="headerlink" title="八、扩展实验｜从运动像素反求一条可编辑的贝塞尔曲线"></a>八、扩展实验｜从运动像素反求一条可编辑的贝塞尔曲线</h2><p>上面分析的是仓库的实现。接下来想解决一个更具体的问题。<strong>假设一张卡片在镜头里横移了 96 像素，怎样得到起始时刻、持续时间、位移和 GSAP 能用的控制点？</strong></p>
+<p>Popost 已有全局配准、局部事件检测与命名缓动拟合。下面另写一个稀疏光流实验，针对单个连续镜头、可见的纹理目标和以平移为主的运动。OpenCV、Savitzky–Golay、SciPy 和 CustomEase 是这组实验的选型，不计入 Popost 的必装依赖。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">FFmpeg 解码 → 单镜头连续灰度帧</span><br><span class="line">  ↓</span><br><span class="line">背景特征点 → LK 光流 → RANSAC 估计相机运动</span><br><span class="line">目标特征点 → LK 光流 → 前后向误差检查</span><br><span class="line">  ↓</span><br><span class="line">变回首帧坐标 → 目标净位移序列</span><br><span class="line">  ↓</span><br><span class="line">Savitzky–Golay 平滑与求导 → 速度、加速度、变化点</span><br><span class="line">  ↓</span><br><span class="line">按运动区间归一化 → 非线性最小二乘 → 贝塞尔控制点</span><br><span class="line">  ↓</span><br><span class="line">GSAP CustomEase → Playwright 逐帧截图 → FFmpeg 编码</span><br></pre></td></tr></table></figure>
+
+<h3 id="8-1-先分镜，再提取采样帧"><a href="#8-1-先分镜，再提取采样帧" class="headerlink" title="8.1 先分镜，再提取采样帧"></a>8.1 先分镜，再提取采样帧</h3><p>上文的硬切判断在这里有实际作用。镜头一变，下一帧角点已不属于原来的对象。跨切点做光流会引入一次虚假的大位移。渐变转场的混合帧也应从稳定跟踪区间里剔除。</p>
+<p>下面假定取第 3 到第 5 秒的一个连续镜头。新建空的 <code>clip</code> 目录，用 <a target="_blank" rel="noopener" href="https://ffmpeg.org/ffmpeg-filters.html#fps-1">FFmpeg 的 fps 滤镜</a> 转成 30 fps 的图像序列。将帧率统一后，帧号 i 对应片段内时间 i&#x2F;30。要回到原片时间线，再加 3 秒。若需要保持可变帧率视频的真实时间间隔，应该保留展示时间戳并按真实时间求导。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">mkdir</span> clip</span><br><span class="line">ffmpeg -i input.mp4 -ss 3 -t 2 -vf <span class="string">&quot;fps=30,format=gray&quot;</span> -start_number 0 clip/%06d.png</span><br><span class="line">python -m pip install numpy scipy opencv-python-headless</span><br></pre></td></tr></table></figure>
+
+<h3 id="8-2-光流为什么能估计位移"><a href="#8-2-光流为什么能估计位移" class="headerlink" title="8.2 光流为什么能估计位移"></a>8.2 光流为什么能估计位移</h3><p><a target="_blank" rel="noopener" href="https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html">Lucas–Kanade 光流</a> 假设一个小窗口里的像素共享近似位移，运动前后亮度近似不变。对 <code>I(x+u,y+v,t+1) ≈ I(x,y,t)</code> 做一阶展开，得到</p>
+<p>$$I_x u + I_y v + I_t &#x3D; 0$$</p>
+<p>一个像素只提供一个方程，却有两个未知数。把窗口里的方程堆起来，用最小二乘解速度。只有一条直边时，沿边方向的约束很弱，这就是要用角点的原因。金字塔从粗到细追踪，减少大位移超出局部线性近似的问题。</p>
+<p>示例用 19 × 19 窗口，金字塔最高层编号 3。先从 A 帧跟到 B 帧，再从 B 跟回 A，往返误差达到 1 像素就丢弃。两次跟踪都要成功，存活点少于 6 个时停止。窗口、1 像素和 6 个点均为实验参数。</p>
+<p><strong>相机补偿有个陷阱。</strong> 背景向右移动 3 像素，卡片在屏幕上向右移动 8 像素，纯平移时可以直接相减。存在旋转和缩放时，不同位置的背景位移不同。示例在前景之外采样背景点，用 <a target="_blank" rel="noopener" href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">estimateAffinePartial2D</a> 和 RANSAC 估计从上一帧到下一帧的矩阵 M。重投影误差阈值为 1.5 像素，内点比例至少 60%。</p>
+<p>把 2 × 3 矩阵补成齐次矩阵后，累乘 <code>Cₖ = Mₖ Cₖ₋₁</code>。目标点通过 <code>Cₖ⁻¹</code> 回到首帧坐标系。同一批存活前景点在首帧坐标系里的位移中位数，才是这一帧的净位移。先配对再求差可以减轻丢点引起的中心漂移。</p>
+<h3 id="8-3-为什么先平滑再分段"><a href="#8-3-为什么先平滑再分段" class="headerlink" title="8.3 为什么先平滑再分段"></a>8.3 为什么先平滑再分段</h3><p>位置噪声只要有 1 像素，30 fps 下的一阶差分就可能多出 30 像素&#x2F;秒。再差分一次，误差还会放大。<a target="_blank" rel="noopener" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.savgol_filter.html">Savitzky–Golay 滤波</a> 在滑动窗口里用低阶多项式拟合样本，可以直接在中心点求值和求导。</p>
+<p>这里取 9 帧窗口、三阶多项式，设 <code>delta = 1/fps</code>。一次和二次导数分别以像素&#x2F;秒、像素&#x2F;秒²为单位。先对速度绝对值取 5 帧中位数，再以 12 像素&#x2F;秒作为进入阈值、5 像素&#x2F;秒作为退出阈值，连续 3 帧低速才结束。设置两个阈值可以减少同一次移动被反复切开的情况。</p>
+<p>这是一种基于速度的变化点检测。代码还输出加速度，便于查找启动和刹停峰值。若需要识别连续反向运动，可以在速度过零、方向稳定改变且两侧位移足够大时另行分段。当前实验只自动分开有停顿的动作。9 帧窗口会抹平很短的弹跳，慢速小目标也可能完全低于阈值。</p>
+<h3 id="8-4-非线性最小二乘到底在优化什么"><a href="#8-4-非线性最小二乘到底在优化什么" class="headerlink" title="8.4 非线性最小二乘到底在优化什么"></a>8.4 非线性最小二乘到底在优化什么</h3><p>取一段位移 <code>x₀ → x₁</code>，时间归一化为 t。三次贝塞尔曲线的端点固定为 (0,0) 和 (1,1)，中间两个控制点为 (a,b) 和 (c,d)。对任一轴定义</p>
+<p>$$B(u;p,q)&#x3D;3(1-u)^2up+3(1-u)u^2q+u^3$$</p>
+<p><strong>参数 u 和播放时间 t 往往不相等。</strong> 对每个采样时间先解 <code>B(u;a,c) = t</code>，再用 <code>B(u;b,d)</code> 得到进度。直接把 t 代进纵坐标多项式会丢掉两个横坐标对速度的影响。</p>
+<p>预测位置是 <code>x̂ = x₀ + (x₁ − x₀) × B(u;b,d)</code>。<a target="_blank" rel="noopener" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html">least_squares</a> 接收每个采样点的像素残差，采用 <code>soft_l1</code> 降低离群点影响。这里用 <code>c = a + (1−a) × fraction</code> 保证横向控制点单调，逐样本二分 32 次反解 u。纵向控制点放宽到 −2 到 3，允许回弹和超调。</p>
+<p>这种拟合只恢复时间进度。一个元素沿圆弧移动时，空间路径也要单独保留。近似回到起点的动作会让总位移接近零，程序要求先在极值处分段。RMSE 衡量的是拟合后与平滑轨迹的误差，不能代替跟踪本身的误差。</p>
+<h3 id="8-5-完整实现与可复现的对照"><a href="#8-5-完整实现与可复现的对照" class="headerlink" title="8.5 完整实现与可复现的对照"></a>8.5 完整实现与可复现的对照</h3><p>将下方代码保存为 <code>motion_fit.py</code>。四个参数依次是第一帧中目标框的左上角横纵坐标、宽和高。示例只拟合相机补偿后的横向位移，拍摄过程中目标必须持续可见，画面还要有足量静态背景角点。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> cv2 <span class="keyword">as</span> cv</span><br><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br><span class="line"><span class="keyword">from</span> pathlib <span class="keyword">import</span> Path</span><br><span class="line"><span class="keyword">from</span> scipy.signal <span class="keyword">import</span> savgol_filter</span><br><span class="line"><span class="keyword">from</span> scipy.optimize <span class="keyword">import</span> least_squares</span><br><span class="line"></span><br><span class="line"><span class="comment"># 输入按连续帧排列。ROI 是首帧中跟踪对象的 (x,y,w,h)。</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">points</span>(<span class="params">g, mask</span>):</span><br><span class="line">    p = cv.goodFeaturesToTrack(g, <span class="number">180</span>, <span class="number">0.01</span>, <span class="number">5</span>, mask=mask)</span><br><span class="line">    <span class="keyword">if</span> p <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">or</span> <span class="built_in">len</span>(p) &lt; <span class="number">6</span>:</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;too few corners&quot;</span>)</span><br><span class="line">    <span class="keyword">return</span> p</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">flow</span>(<span class="params">a, b, p</span>):</span><br><span class="line">    cfg = <span class="built_in">dict</span>(winSize=(<span class="number">19</span>, <span class="number">19</span>), maxLevel=<span class="number">3</span>)</span><br><span class="line">    q, s, _ = cv.calcOpticalFlowPyrLK(a, b, p, <span class="literal">None</span>, **cfg)</span><br><span class="line">    <span class="keyword">if</span> q <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;forward flow failed&quot;</span>)</span><br><span class="line">    back, r, _ = cv.calcOpticalFlowPyrLK(b, a, q, <span class="literal">None</span>, **cfg)</span><br><span class="line">    <span class="keyword">if</span> back <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;backward flow failed&quot;</span>)</span><br><span class="line">    fb = np.linalg.norm((p - back).reshape(-<span class="number">1</span>, <span class="number">2</span>), axis=<span class="number">1</span>)</span><br><span class="line">    ok = (s.ravel() == <span class="number">1</span>) &amp; (r.ravel() == <span class="number">1</span>) &amp; (fb &lt; <span class="number">1.0</span>)</span><br><span class="line">    <span class="keyword">if</span> ok.<span class="built_in">sum</span>() &lt; <span class="number">6</span>:</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;lost track&quot;</span>)</span><br><span class="line">    <span class="keyword">return</span> p[ok], q[ok]</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">track</span>(<span class="params">frames, roi</span>):</span><br><span class="line">    a = <span class="built_in">next</span>(frames)</span><br><span class="line">    x, y, w, h = roi</span><br><span class="line">    mask = np.zeros_like(a)</span><br><span class="line">    mask[y:y+h, x:x+w] = <span class="number">255</span></span><br><span class="line">    fg = points(a, mask)</span><br><span class="line">    <span class="comment"># C 从第一帧映射到当前帧。背景坐标系中的位移才属于目标。</span></span><br><span class="line">    C = np.eye(<span class="number">3</span>)</span><br><span class="line">    xy = [np.zeros(<span class="number">2</span>)]</span><br><span class="line">    <span class="keyword">for</span> b <span class="keyword">in</span> frames:</span><br><span class="line">        mask.fill(<span class="number">255</span>)</span><br><span class="line">        lo, hi = fg.<span class="built_in">min</span>(axis=<span class="number">0</span>)[<span class="number">0</span>], fg.<span class="built_in">max</span>(axis=<span class="number">0</span>)[<span class="number">0</span>]</span><br><span class="line">        cv.rectangle(mask, <span class="built_in">tuple</span>(np.floor(lo - <span class="number">12</span>).astype(<span class="built_in">int</span>)),</span><br><span class="line">                     <span class="built_in">tuple</span>(np.ceil(hi + <span class="number">12</span>).astype(<span class="built_in">int</span>)), <span class="number">0</span>, -<span class="number">1</span>)</span><br><span class="line">        u, v = flow(a, b, points(a, mask))</span><br><span class="line">        M, inliers = cv.estimateAffinePartial2D(</span><br><span class="line">            u, v, method=cv.RANSAC, ransacReprojThreshold=<span class="number">1.5</span>)</span><br><span class="line">        <span class="keyword">if</span> M <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">or</span> inliers.<span class="built_in">sum</span>() &lt; <span class="number">6</span> <span class="keyword">or</span> inliers.mean() &lt; <span class="number">0.6</span>:</span><br><span class="line">            <span class="keyword">raise</span> ValueError(<span class="string">&quot;unreliable camera motion&quot;</span>)</span><br><span class="line">        old, fg = flow(a, b, fg)</span><br><span class="line">        N = np.vstack([M, [<span class="number">0.</span>, <span class="number">0.</span>, <span class="number">1.</span>]]) @ C</span><br><span class="line">        p = cv.transform(old, np.linalg.inv(C)[:<span class="number">2</span>])[:, <span class="number">0</span>]</span><br><span class="line">        q = cv.transform(fg, np.linalg.inv(N)[:<span class="number">2</span>])[:, <span class="number">0</span>]</span><br><span class="line">        xy.append(xy[-<span class="number">1</span>] + np.median(q - p, axis=<span class="number">0</span>))</span><br><span class="line">        a, C = b, N</span><br><span class="line">    <span class="keyword">return</span> np.array(xy)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 假设提供一个主方向。纯横移取 [1,0]，斜向运动先投影。</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">intervals</span>(<span class="params">x, fps</span>):</span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">len</span>(x) &lt; <span class="number">9</span>:</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;segment too short&quot;</span>)</span><br><span class="line">    opts = <span class="built_in">dict</span>(window_length=<span class="number">9</span>, polyorder=<span class="number">3</span>, delta=<span class="number">1</span>/fps)</span><br><span class="line">    pos = savgol_filter(x, **opts)</span><br><span class="line">    vel = savgol_filter(x, deriv=<span class="number">1</span>, **opts)</span><br><span class="line">    acc = savgol_filter(x, deriv=<span class="number">2</span>, **opts)</span><br><span class="line">    <span class="comment"># 最近 5 帧速度的中位数，抑制孤立尖峰。</span></span><br><span class="line">    v = np.median(np.lib.stride_tricks.sliding_window_view(</span><br><span class="line">        np.pad(np.<span class="built_in">abs</span>(vel), <span class="number">2</span>, mode=<span class="string">&quot;edge&quot;</span>), <span class="number">5</span>), axis=<span class="number">1</span>)</span><br><span class="line">    start, still, spans = <span class="literal">None</span>, <span class="number">0</span>, []</span><br><span class="line">    <span class="keyword">for</span> k, speed <span class="keyword">in</span> <span class="built_in">enumerate</span>(v):</span><br><span class="line">        <span class="keyword">if</span> start <span class="keyword">is</span> <span class="literal">None</span> <span class="keyword">and</span> speed &gt;= <span class="number">12</span>:</span><br><span class="line">            start, still = <span class="built_in">max</span>(<span class="number">0</span>, k-<span class="number">1</span>), <span class="number">0</span></span><br><span class="line">        <span class="keyword">if</span> start <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br><span class="line">            still = still+<span class="number">1</span> <span class="keyword">if</span> speed &lt; <span class="number">5</span> <span class="keyword">else</span> <span class="number">0</span></span><br><span class="line">            <span class="keyword">if</span> still &gt;= <span class="number">3</span>:</span><br><span class="line">                spans.append((start, k-<span class="number">2</span>))</span><br><span class="line">                start = <span class="literal">None</span></span><br><span class="line">    <span class="keyword">if</span> start <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br><span class="line">        spans.append((start, <span class="built_in">len</span>(x)-<span class="number">1</span>))</span><br><span class="line">    <span class="keyword">return</span> pos, vel, acc, [(a,b) <span class="keyword">for</span> a,b <span class="keyword">in</span> spans <span class="keyword">if</span> b-a &gt;= <span class="number">5</span>]</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">cubic</span>(<span class="params">u, a, b</span>):</span><br><span class="line">    <span class="keyword">return</span> <span class="number">3</span>*(<span class="number">1</span>-u)**<span class="number">2</span>*u*a + <span class="number">3</span>*(<span class="number">1</span>-u)*u**<span class="number">2</span>*b + u**<span class="number">3</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">evaluate</span>(<span class="params">t, ctrl</span>):</span><br><span class="line">    x1, y1, x2, y2 = ctrl</span><br><span class="line">    lo, hi = np.zeros_like(t), np.ones_like(t)</span><br><span class="line">    <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">32</span>):</span><br><span class="line">        mid = (lo+hi)/<span class="number">2</span></span><br><span class="line">        left = cubic(mid, x1, x2) &lt; t</span><br><span class="line">        lo, hi = np.where(left, mid, lo), np.where(left, hi, mid)</span><br><span class="line">    <span class="keyword">return</span> cubic((lo+hi)/<span class="number">2</span>, y1, y2)</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">fit</span>(<span class="params">pos, a, b, fps</span>):</span><br><span class="line">    x = pos[a:b+<span class="number">1</span>]</span><br><span class="line">    distance = x[-<span class="number">1</span>] - x[<span class="number">0</span>]</span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">abs</span>(distance) &lt; <span class="number">3</span>:</span><br><span class="line">        <span class="keyword">raise</span> ValueError(<span class="string">&quot;split returns at their extrema&quot;</span>)</span><br><span class="line">    t = np.linspace(<span class="number">0.</span>, <span class="number">1.</span>, <span class="built_in">len</span>(x))</span><br><span class="line">    <span class="comment"># x2 = x1 + (1-x1) * fraction 保证时间控制点不倒退。</span></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">unpack</span>(<span class="params">z</span>):</span><br><span class="line">        u, p, fraction, q = z</span><br><span class="line">        <span class="keyword">return</span> [u, p, u+(<span class="number">1</span>-u)*fraction, q]</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">residual</span>(<span class="params">z</span>):</span><br><span class="line">        <span class="keyword">return</span> x[<span class="number">0</span>] + distance * evaluate(t, unpack(z)) - x</span><br><span class="line">    result = least_squares(residual, [<span class="number">.25</span>, <span class="number">.1</span>, <span class="number">.5</span>, <span class="number">1.</span>],</span><br><span class="line">        bounds=([<span class="number">0.</span>, -<span class="number">2.</span>, <span class="number">0.</span>, -<span class="number">2.</span>], [<span class="number">1.</span>, <span class="number">3.</span>, <span class="number">1.</span>, <span class="number">3.</span>]),</span><br><span class="line">        diff_step=<span class="number">1e-4</span>, loss=<span class="string">&quot;soft_l1&quot;</span>, f_scale=<span class="number">1.5</span>)</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> result.success:</span><br><span class="line">        <span class="keyword">raise</span> RuntimeError(result.message)</span><br><span class="line">    <span class="keyword">return</span> <span class="built_in">dict</span>(start=a/fps, duration=(b-a)/fps, x0=<span class="built_in">float</span>(x[<span class="number">0</span>]),</span><br><span class="line">        dx=<span class="built_in">float</span>(distance), ease=unpack(result.x),</span><br><span class="line">        rmse=<span class="built_in">float</span>(np.sqrt(np.mean(result.fun**<span class="number">2</span>))))</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">main</span>():</span><br><span class="line">    <span class="keyword">import</span> json, sys</span><br><span class="line">    <span class="comment"># 约定输入为单个连续镜头，clip/000000.png 起，30 fps。</span></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">read</span>():</span><br><span class="line">        <span class="keyword">for</span> path <span class="keyword">in</span> <span class="built_in">sorted</span>(Path(<span class="string">&quot;clip&quot;</span>).glob(<span class="string">&quot;*.png&quot;</span>)):</span><br><span class="line">            gray = cv.imread(<span class="built_in">str</span>(path), cv.IMREAD_GRAYSCALE)</span><br><span class="line">            <span class="keyword">if</span> gray <span class="keyword">is</span> <span class="literal">None</span>:</span><br><span class="line">                <span class="keyword">raise</span> ValueError(<span class="built_in">str</span>(path))</span><br><span class="line">            <span class="keyword">yield</span> gray</span><br><span class="line">    x = track(read(), <span class="built_in">tuple</span>(<span class="built_in">map</span>(<span class="built_in">int</span>, sys.argv[<span class="number">1</span>:<span class="number">5</span>])))[:, <span class="number">0</span>]</span><br><span class="line">    pos, vel, acc, spans = intervals(x, <span class="number">30</span>)</span><br><span class="line">    out = [fit(pos, a, b, <span class="number">30</span>) <span class="keyword">for</span> a, b <span class="keyword">in</span> spans]</span><br><span class="line">    <span class="built_in">print</span>(json.dumps(out, indent=<span class="number">2</span>))</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&quot;__main__&quot;</span>:</span><br><span class="line">    main()</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">python motion_fit.py 65 95 50 50 &gt; motion.json</span><br></pre></td></tr></table></figure>
+
+<p>下面是我的测试输入。保存为同目录下的 <code>check_fit.py</code>，执行 <code>python check_fit.py</code>。背景每帧平移 1 像素，前景在第 10 到第 42 帧之间相对背景移动 96 像素。固定随机种子是为了重复生成相同的纹理。测试只在内存里计算数组。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> motion_fit <span class="keyword">import</span> track, intervals, fit, evaluate</span><br><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br><span class="line">rng = np.random.default_rng(<span class="number">24</span>)</span><br><span class="line">base = rng.integers(<span class="number">0</span>, <span class="number">255</span>, (<span class="number">260</span>,<span class="number">440</span>),dtype=np.uint8)</span><br><span class="line">obj = rng.integers(<span class="number">0</span>, <span class="number">255</span>, (<span class="number">60</span>,<span class="number">60</span>),dtype=np.uint8)</span><br><span class="line"><span class="keyword">def</span> <span class="title function_">sim</span>():</span><br><span class="line">    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="built_in">range</span>(<span class="number">56</span>):</span><br><span class="line">        frame = np.roll(base,i,axis=<span class="number">1</span>)</span><br><span class="line">        t = <span class="built_in">min</span>(<span class="number">1</span>,<span class="built_in">max</span>(<span class="number">0</span>,(i-<span class="number">10</span>)/<span class="number">32</span>))</span><br><span class="line">        left=<span class="number">60</span>+i+<span class="built_in">round</span>(<span class="number">96</span>*(<span class="number">3</span>*t*t-<span class="number">2</span>*t*t*t))</span><br><span class="line">        frame[<span class="number">90</span>:<span class="number">150</span>,left:left+<span class="number">60</span>]=obj</span><br><span class="line">        <span class="keyword">yield</span> frame</span><br><span class="line">x=track(sim(),(<span class="number">65</span>,<span class="number">95</span>,<span class="number">50</span>,<span class="number">50</span>))[:,<span class="number">0</span>]</span><br><span class="line">pos, vel, acc, spans = intervals(x,<span class="number">30</span>)</span><br><span class="line"><span class="built_in">print</span>(x[-<span class="number">1</span>],spans, [fit(pos,a,b,<span class="number">30</span>) <span class="keyword">for</span> a,b <span class="keyword">in</span> spans])</span><br><span class="line"><span class="keyword">assert</span> <span class="built_in">abs</span>(x[-<span class="number">1</span>]-<span class="number">96</span>)&lt;<span class="number">1.0</span> <span class="keyword">and</span> <span class="built_in">len</span>(spans)==<span class="number">1</span></span><br><span class="line">t = np.linspace(<span class="number">0.</span>,<span class="number">1.</span>,<span class="number">61</span>)</span><br><span class="line"><span class="built_in">print</span>(fit(<span class="number">100</span>*evaluate(t,(<span class="number">.18</span>,<span class="number">.4</span>,<span class="number">.65</span>,<span class="number">1.15</span>)),<span class="number">0</span>,<span class="number">60</span>,<span class="number">30</span>))</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>检查</th>
+<th align="right">设定值</th>
+<th align="right">本次结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>最后一帧净位移</td>
+<td align="right">96 px</td>
+<td align="right">95.9897 px</td>
+</tr>
+<tr>
+<td>位移起止帧</td>
+<td align="right">10 到 42</td>
+<td align="right">10 到 42</td>
+</tr>
+<tr>
+<td>起始时间 &#x2F; 持续时间</td>
+<td align="right">0.3333 &#x2F; 1.0667 s</td>
+<td align="right">0.3333 &#x2F; 1.0667 s</td>
+</tr>
+<tr>
+<td>分段平滑后的位移</td>
+<td align="right">约 96 px</td>
+<td align="right">96.1386 px</td>
+</tr>
+<tr>
+<td>贝塞尔拟合 RMSE</td>
+<td align="right">越低越好</td>
+<td align="right">0.0984 px</td>
+</tr>
+<tr>
+<td>无噪声曲线参数回归</td>
+<td align="right">(0.18, 0.4, 0.65, 1.15)</td>
+<td align="right">四个参数均恢复到小数点后 6 位</td>
+</tr>
+</tbody></table>
+<p>这里第一个结果取自最后一帧累计跟踪值，第四个结果用的是平滑后两个分段端点的差。两者有 0.15 像素左右的差异，正好可以看出平滑和端点选择的影响。合成纹理无明显遮挡、透视或反光，不代表真实广告素材也能达到这一精度。</p>
+<h3 id="8-6-用-GSAP-还原，按帧渲染"><a href="#8-6-用-GSAP-还原，按帧渲染" class="headerlink" title="8.6 用 GSAP 还原，按帧渲染"></a>8.6 用 GSAP 还原，按帧渲染</h3><p><a target="_blank" rel="noopener" href="https://gsap.com/docs/v3/Eases/CustomEase/">CustomEase</a> 接受四个控制点坐标。把区间起点写入时间线，持续时间设为 <code>(b−a)/fps</code>，位移由 <code>x0</code> 与 <code>dx</code> 给出。<a target="_blank" rel="noopener" href="https://playwright.dev/docs/screenshots">Playwright</a> 让页面定位到第 i 帧的目标时间再截图。即便截图耗时超过 1&#x2F;30 秒，视频的播放时序也由帧号决定。</p>
+<p>下面的 <code>render.mjs</code> 用一个方块演示去掉相机运动后的横移，画布 440 × 260。若要重建原始屏幕轨迹，还要保存并重新施加相机变换。渲染目录应为空，防止上次多余的尾帧混进来。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 保存为 render.mjs。命令行最后两个参数是输出帧数、每秒帧数。</span></span><br><span class="line"><span class="keyword">import</span> &#123;chromium&#125; <span class="keyword">from</span> <span class="string">&#x27;playwright&#x27;</span></span><br><span class="line"><span class="keyword">import</span> &#123;mkdir, readFile&#125; <span class="keyword">from</span> <span class="string">&#x27;node:fs/promises&#x27;</span></span><br><span class="line"><span class="keyword">import</span> &#123;createRequire&#125; <span class="keyword">from</span> <span class="string">&#x27;node:module&#x27;</span></span><br><span class="line"><span class="keyword">const</span> <span class="built_in">require</span> = <span class="title function_">createRequire</span>(<span class="keyword">import</span>.<span class="property">meta</span>.<span class="property">url</span>)</span><br><span class="line"><span class="keyword">const</span> clips = <span class="title class_">JSON</span>.<span class="title function_">parse</span>(<span class="keyword">await</span> <span class="title function_">readFile</span>(<span class="string">&#x27;motion.json&#x27;</span>,<span class="string">&#x27;utf8&#x27;</span>))</span><br><span class="line"><span class="keyword">const</span> [count, fps] = process.<span class="property">argv</span>.<span class="title function_">slice</span>(<span class="number">2</span>).<span class="title function_">map</span>(<span class="title class_">Number</span>)</span><br><span class="line"><span class="keyword">if</span> (!<span class="title class_">Number</span>.<span class="title function_">isInteger</span>(count) || count &lt; <span class="number">1</span> || !(fps &gt; <span class="number">0</span>)) <span class="keyword">throw</span> <span class="title class_">Error</span>(<span class="string">&#x27;check count and fps&#x27;</span>)</span><br><span class="line"><span class="keyword">await</span> <span class="title function_">mkdir</span>(<span class="string">&#x27;out&#x27;</span>,&#123;<span class="attr">recursive</span>:<span class="literal">true</span>&#125;)</span><br><span class="line"><span class="keyword">const</span> browser = <span class="keyword">await</span> chromium.<span class="title function_">launch</span>()</span><br><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">  <span class="keyword">const</span> page = <span class="keyword">await</span> browser.<span class="title function_">newPage</span>(&#123;<span class="attr">viewport</span>:&#123;<span class="attr">width</span>:<span class="number">440</span>,<span class="attr">height</span>:<span class="number">260</span>&#125;,<span class="attr">deviceScaleFactor</span>:<span class="number">1</span>&#125;)</span><br><span class="line">  <span class="keyword">await</span> page.<span class="title function_">setContent</span>(<span class="string">&#x27;&lt;style&gt;body&#123;background:#102838;margin:0&#125;#box&#123;position:absolute;left:60px;top:90px;width:60px;height:60px;background:#fcaf49&#125;&lt;/style&gt;&lt;div id=&quot;box&quot;&gt;&lt;/div&gt;&#x27;</span>)</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">const</span> f <span class="keyword">of</span> [<span class="string">&#x27;gsap/dist/gsap.js&#x27;</span>,<span class="string">&#x27;gsap/dist/CustomEase.js&#x27;</span>]) &#123;</span><br><span class="line">    <span class="keyword">await</span> page.<span class="title function_">addScriptTag</span>(&#123;<span class="attr">path</span>:<span class="built_in">require</span>.<span class="title function_">resolve</span>(f)&#125;)</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="keyword">await</span> page.<span class="title function_">evaluate</span>(<span class="function"><span class="params">segments</span> =&gt;</span> &#123;</span><br><span class="line">    gsap.<span class="title function_">registerPlugin</span>(<span class="title class_">CustomEase</span>)</span><br><span class="line">    <span class="keyword">const</span> timeline = gsap.<span class="title function_">timeline</span>(&#123;<span class="attr">paused</span>:<span class="literal">true</span>&#125;)</span><br><span class="line">    <span class="keyword">for</span> (<span class="keyword">const</span> [i,c] <span class="keyword">of</span> segments.<span class="title function_">entries</span>()) &#123;</span><br><span class="line">      <span class="keyword">const</span> ease = <span class="title class_">CustomEase</span>.<span class="title function_">create</span>(<span class="string">&#x27;e&#x27;</span>+i, c.<span class="property">ease</span>.<span class="title function_">join</span>(<span class="string">&#x27;,&#x27;</span>))</span><br><span class="line">      timeline.<span class="title function_">fromTo</span>(<span class="string">&#x27;#box&#x27;</span>, &#123;<span class="attr">x</span>:c.<span class="property">x0</span>&#125;, &#123;</span><br><span class="line">        <span class="attr">x</span>:c.<span class="property">x0</span>+c.<span class="property">dx</span>, ease, <span class="attr">duration</span>:c.<span class="property">duration</span>, <span class="attr">immediateRender</span>:<span class="literal">false</span></span><br><span class="line">      &#125;, c.<span class="property">start</span>)</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="variable language_">window</span>.<span class="property">showTime</span> = <span class="function"><span class="params">t</span> =&gt;</span> timeline.<span class="title function_">time</span>(t, <span class="literal">true</span>)</span><br><span class="line">  &#125;, clips)</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">let</span> i=<span class="number">0</span>; i&lt;count; ++i) &#123;</span><br><span class="line">    <span class="keyword">await</span> page.<span class="title function_">evaluate</span>(<span class="function"><span class="params">t</span> =&gt;</span> <span class="variable language_">window</span>.<span class="title function_">showTime</span>(t), i/fps)</span><br><span class="line">    <span class="keyword">await</span> page.<span class="title function_">screenshot</span>(&#123;<span class="attr">path</span>:<span class="string">&#x27;out/&#x27;</span>+<span class="title class_">String</span>(i).<span class="title function_">padStart</span>(<span class="number">6</span>,<span class="string">&#x27;0&#x27;</span>)+<span class="string">&#x27;.png&#x27;</span>&#125;)</span><br><span class="line">  &#125;</span><br><span class="line">&#125; <span class="keyword">finally</span> &#123;</span><br><span class="line">  <span class="keyword">await</span> browser.<span class="title function_">close</span>()</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">npm install gsap playwright</span><br><span class="line">npx playwright install chromium</span><br><span class="line">node render.mjs 60 30</span><br><span class="line">ffmpeg -framerate 30 -start_number 0 -i out/%06d.png -frames:v 60 -c:v libx264 -pix_fmt yuv420p motion.mp4</span><br></pre></td></tr></table></figure>
+
+<p>上例对应 2 秒输入。若使用 56 帧合成测试，需要先把测试中的拟合结果列表写入 <code>motion.json</code>，并将渲染和编码帧数同时改成 56。<a target="_blank" rel="noopener" href="https://ffmpeg.org/ffmpeg-formats.html#image2-1">FFmpeg 图像序列输入</a> 的帧率须与采样时钟一致。这套示例只输出无声的轨迹演示。本文的数值实验验证到拟合结果，尚未验证完整的视频编码链路。</p>
+<h2 id="九、用原仓库复现九组评分"><a href="#九、用原仓库复现九组评分" class="headerlink" title="九、用原仓库复现九组评分"></a>九、用原仓库复现九组评分</h2><p>先取得 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost">Popost 仓库</a> 中对应的版本。在仓库根目录新建 <code>popost-lab.mjs</code>，用 Node.js 24.15.0 执行 <code>node popost-lab.mjs</code>。开头的加载钩子只解决这批 TypeScript 文件里的相对导入省略扩展名问题。</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> &#123;registerHooks&#125; <span class="keyword">from</span> <span class="string">&#x27;node:module&#x27;</span></span><br><span class="line"><span class="title function_">registerHooks</span>(&#123;<span class="title function_">resolve</span>(<span class="params">s,ctx,next</span>) &#123;</span><br><span class="line">  <span class="keyword">return</span> <span class="title function_">next</span>(s.<span class="title function_">startsWith</span>(<span class="string">&#x27;.&#x27;</span>) &amp;&amp; !s.<span class="title function_">endsWith</span>(<span class="string">&#x27;.ts&#x27;</span>) ? s+<span class="string">&#x27;.ts&#x27;</span> : s,ctx)</span><br><span class="line">&#125;&#125;)</span><br><span class="line"><span class="keyword">const</span> <span class="title function_">load</span> = x =&gt; <span class="keyword">import</span>(<span class="string">&#x27;./skills/popost/src/video/&#x27;</span>+x+<span class="string">&#x27;.ts&#x27;</span>)</span><br><span class="line"><span class="keyword">const</span> [&#123;computeSignals&#125;,&#123;thumbsOf&#125;,&#123;detectBoundaries&#125;,&#123;measureCamera&#125;,</span><br><span class="line">       &#123;measureEvents&#125;,&#123;measureColour&#125;,&#123;measureRhythm&#125;,&#123;measureAmount&#125;,</span><br><span class="line">       &#123;measureSignature&#125;,&#123;scoreMeasures&#125;,&#123;compareShots&#125;] = <span class="keyword">await</span> <span class="title class_">Promise</span>.<span class="title function_">all</span>([</span><br><span class="line">  <span class="string">&#x27;measure/signals&#x27;</span>,<span class="string">&#x27;measure/pixels&#x27;</span>,<span class="string">&#x27;measure/boundaries&#x27;</span>,<span class="string">&#x27;measure/camera&#x27;</span>,</span><br><span class="line">  <span class="string">&#x27;measure/motion&#x27;</span>,<span class="string">&#x27;measure/colour&#x27;</span>,<span class="string">&#x27;measure/rhythm&#x27;</span>,<span class="string">&#x27;measure/amount&#x27;</span>,</span><br><span class="line">  <span class="string">&#x27;measure/signature&#x27;</span>,<span class="string">&#x27;score/index&#x27;</span>,<span class="string">&#x27;score/shots&#x27;</span></span><br><span class="line">].<span class="title function_">map</span>(load))</span><br><span class="line"><span class="keyword">const</span> fps=<span class="number">30</span>, n=<span class="number">300</span>, seq=<span class="function">(<span class="params">len,f</span>)=&gt;</span><span class="title class_">Array</span>.<span class="title function_">from</span>(&#123;<span class="attr">length</span>:len&#125;,<span class="function">(<span class="params">_,i</span>)=&gt;</span><span class="title function_">f</span>(i))</span><br><span class="line"></span><br><span class="line"><span class="comment">// s=1 逐帧小图，s=2 隔帧细节图，tint 改变冷暖。</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">pattern</span>(<span class="params">cut,mark,s,tint</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> width=<span class="number">72</span>*s, height=<span class="number">128</span>*s</span><br><span class="line">  <span class="keyword">const</span> tiles=<span class="title function_">seq</span>(<span class="number">4</span>,<span class="function"><span class="params">id</span>=&gt;</span>&#123;</span><br><span class="line">    <span class="keyword">const</span> a=<span class="keyword">new</span> <span class="title class_">Uint8Array</span>(width*height*<span class="number">3</span>)</span><br><span class="line">    <span class="keyword">for</span>(<span class="keyword">let</span> y=<span class="number">0</span>;y&lt;height;y++) <span class="keyword">for</span>(<span class="keyword">let</span> x=<span class="number">0</span>;x&lt;width;x++)&#123;</span><br><span class="line">      <span class="keyword">const</span> bar=id===<span class="number">3</span> &amp;&amp; y&gt;=<span class="number">28</span>*s &amp;&amp; y&lt;<span class="number">48</span>*s &amp;&amp; x&gt;=<span class="number">12</span>*s &amp;&amp; x&lt;<span class="number">60</span>*s</span><br><span class="line">      <span class="keyword">const</span> odd=(<span class="title class_">Math</span>.<span class="title function_">floor</span>(y/(<span class="number">7</span>*s))+<span class="title class_">Math</span>.<span class="title function_">floor</span>(x/(<span class="number">9</span>*s)))%<span class="number">2</span></span><br><span class="line">      <span class="keyword">const</span> gray=bar ? <span class="number">247</span> : [<span class="number">36</span>,<span class="number">190</span>,<span class="number">85</span>,<span class="number">36</span>][id]+<span class="number">29</span>*odd</span><br><span class="line">      <span class="keyword">const</span> k=<span class="number">3</span>*(y*width+x)</span><br><span class="line">      <span class="keyword">if</span> (bar) a.<span class="title function_">fill</span>(gray,k,k+<span class="number">3</span>)</span><br><span class="line">      <span class="keyword">else</span> &#123;</span><br><span class="line">        a[k]=gray+<span class="number">32</span>*tint</span><br><span class="line">        a[k+<span class="number">1</span>]=gray-<span class="number">10</span>*tint</span><br><span class="line">        a[k+<span class="number">2</span>]=gray-<span class="number">33</span>*tint</span><br><span class="line">      &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> a</span><br><span class="line">  &#125;)</span><br><span class="line">  <span class="keyword">const</span> frames=<span class="title function_">seq</span>(n/s,<span class="function"><span class="params">i</span>=&gt;</span>tiles[i*s&gt;=cut?<span class="number">2</span>:i*s&gt;=<span class="number">90</span>?<span class="number">1</span>:i*s&gt;=mark?<span class="number">3</span>:<span class="number">0</span>])</span><br><span class="line">  <span class="keyword">return</span> <span class="title function_">thumbsOf</span>(&#123;width,height,<span class="attr">fps</span>:fps/s,frames&#125;)</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">measure</span>(<span class="params">cut,mark,tint=<span class="number">0</span></span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> t=<span class="title function_">pattern</span>(cut,mark,<span class="number">1</span>,tint), d=<span class="title function_">pattern</span>(cut,mark,<span class="number">2</span>,tint)</span><br><span class="line">  <span class="keyword">const</span> sig=<span class="title function_">computeSignals</span>(t)</span><br><span class="line">  <span class="keyword">const</span> boundaries=<span class="title function_">detectBoundaries</span>(t,sig)</span><br><span class="line">  <span class="comment">// 只模拟没有渐变过渡的三个镜头。</span></span><br><span class="line">  <span class="keyword">const</span> edges=[<span class="number">0</span>,...boundaries.<span class="title function_">map</span>(<span class="function"><span class="params">b</span>=&gt;</span>b.<span class="property">frame</span>),n]</span><br><span class="line">  <span class="keyword">const</span> shots=edges.<span class="title function_">slice</span>(<span class="number">1</span>).<span class="title function_">map</span>(<span class="function">(<span class="params">end,index</span>)=&gt;</span>&#123;</span><br><span class="line">    <span class="keyword">const</span> start=edges[index], k=<span class="title class_">Math</span>.<span class="title function_">ceil</span>(start/<span class="number">2</span>)</span><br><span class="line">    <span class="keyword">const</span> f=<span class="title function_">seq</span>(<span class="title class_">Math</span>.<span class="title function_">ceil</span>(end/<span class="number">2</span>)-k,<span class="function"><span class="params">i</span>=&gt;</span>k+i), frames=f.<span class="title function_">map</span>(<span class="function"><span class="params">i</span>=&gt;</span><span class="number">2</span>*i)</span><br><span class="line">    <span class="keyword">const</span> camera=<span class="title function_">measureCamera</span>(&#123;</span><br><span class="line">      <span class="attr">width</span>:d.<span class="property">width</span>,<span class="attr">height</span>:d.<span class="property">height</span>,<span class="attr">gray</span>:f.<span class="title function_">map</span>(<span class="function"><span class="params">i</span>=&gt;</span>d.<span class="property">gray</span>[i]),</span><br><span class="line">      <span class="attr">times</span>:f.<span class="title function_">map</span>(<span class="function"><span class="params">i</span>=&gt;</span>(i-k)/<span class="number">15</span>),frames,<span class="attr">seconds</span>:(end-start)/fps</span><br><span class="line">    &#125;)</span><br><span class="line">    <span class="keyword">const</span> samples=<span class="title function_">seq</span>(<span class="number">5</span>,<span class="function"><span class="params">i</span>=&gt;</span>t.<span class="property">rgb</span>[start+<span class="title class_">Math</span>.<span class="title function_">round</span>(i*(end-start-<span class="number">1</span>)/<span class="number">4</span>)])</span><br><span class="line">    <span class="keyword">const</span> colour=<span class="title function_">measureColour</span>(samples,t.<span class="property">width</span>,t.<span class="property">height</span>)</span><br><span class="line">    <span class="keyword">const</span> events=<span class="title function_">measureEvents</span>(&#123;</span><br><span class="line">      <span class="attr">w</span>:d.<span class="property">width</span>,<span class="attr">h</span>:d.<span class="property">height</span>,<span class="attr">rgb</span>:f.<span class="title function_">map</span>(<span class="function"><span class="params">i</span>=&gt;</span>d.<span class="property">rgb</span>[i]),frames,</span><br><span class="line">      <span class="attr">tw</span>:t.<span class="property">width</span>,<span class="attr">th</span>:t.<span class="property">height</span>,<span class="attr">thumbs</span>:t.<span class="property">rgb</span>,fps,</span><br><span class="line">      <span class="attr">moving</span>:[<span class="string">&#x27;move&#x27;</span>,<span class="string">&#x27;unsteady&#x27;</span>].<span class="title function_">includes</span>(camera.<span class="property">kind</span>)</span><br><span class="line">    &#125;)</span><br><span class="line">    <span class="keyword">return</span> &#123;index,start,end,camera,...colour,events&#125;</span><br><span class="line">  &#125;)</span><br><span class="line">  <span class="keyword">const</span> m=&#123;<span class="attr">version</span>:<span class="number">1</span>,<span class="attr">source</span>:&#123;<span class="attr">width</span>:<span class="number">1080</span>,<span class="attr">height</span>:<span class="number">1920</span>,fps,<span class="attr">frames</span>:n,</span><br><span class="line">    <span class="attr">duration</span>:<span class="number">10</span>,<span class="attr">hasAudio</span>:<span class="literal">false</span>&#125;,boundaries,shots,</span><br><span class="line">    <span class="attr">rhythm</span>:<span class="title function_">measureRhythm</span>(t.<span class="property">rgb</span>,fps),<span class="attr">motion</span>:<span class="title function_">measureAmount</span>(t.<span class="property">gray</span>,fps),</span><br><span class="line">    <span class="attr">signature</span>:<span class="title function_">measureSignature</span>(t.<span class="property">gray</span>,t.<span class="property">width</span>,t.<span class="property">height</span>)&#125;</span><br><span class="line">  <span class="keyword">return</span> &#123;m,sig&#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> &#123;<span class="attr">m</span>:ref,sig&#125;=<span class="title function_">measure</span>(<span class="number">180</span>,<span class="number">30</span>)</span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">const</span> i <span class="keyword">of</span> [<span class="number">30</span>,<span class="number">90</span>,<span class="number">180</span>]) &#123;</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">log</span>(i, <span class="string">&#x27;J&#x27;</span>,sig.<span class="property">score</span>[i], <span class="string">&#x27;blocks&#x27;</span>,sig.<span class="property">blk</span>[i])</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">function</span> <span class="title function_">report</span>(<span class="params">name,a,b</span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> &#123;composite,dimensions&#125;=<span class="title function_">scoreMeasures</span>(a,b)</span><br><span class="line">  <span class="keyword">const</span> items=<span class="title class_">Object</span>.<span class="title function_">entries</span>(dimensions)</span><br><span class="line">    .<span class="title function_">map</span>(<span class="function">(<span class="params">[k,v]</span>) =&gt;</span> k+<span class="string">&#x27;=&#x27;</span>+(v.<span class="property">n</span> ? v.<span class="property">score</span> : <span class="string">&#x27;-&#x27;</span>))</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">log</span>(name,composite,items.<span class="title function_">join</span>(<span class="string">&#x27; &#x27;</span>))</span><br><span class="line">&#125;</span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;base&#x27;</span>,ref,ref)</span><br><span class="line"><span class="keyword">const</span> missing=<span class="title function_">measure</span>(<span class="number">180</span>,<span class="title class_">Infinity</span>).<span class="property">m</span></span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;A&#x27;</span>,ref,<span class="title function_">measure</span>(<span class="number">210</span>,<span class="number">30</span>).<span class="property">m</span>)</span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;B&#x27;</span>,ref,<span class="title function_">measure</span>(<span class="number">180</span>,<span class="number">39</span>).<span class="property">m</span>)</span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;C&#x27;</span>,ref,missing)</span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;D&#x27;</span>,ref,<span class="title function_">measure</span>(<span class="number">180</span>,<span class="number">45</span>).<span class="property">m</span>)</span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;E&#x27;</span>,ref,<span class="title function_">measure</span>(<span class="number">180</span>,<span class="number">46</span>).<span class="property">m</span>)</span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;F&#x27;</span>,missing,missing)</span><br><span class="line"><span class="keyword">const</span> noDetection=<span class="title function_">structuredClone</span>(ref)</span><br><span class="line">noDetection.<span class="property">shots</span>[<span class="number">0</span>].<span class="property">events</span>=[]</span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;G&#x27;</span>,ref,noDetection)</span><br><span class="line"><span class="keyword">const</span> cold=<span class="title function_">measure</span>(<span class="number">180</span>,<span class="number">30</span>,-<span class="number">1</span>).<span class="property">m</span></span><br><span class="line"><span class="keyword">const</span> warm=<span class="title function_">measure</span>(<span class="number">180</span>,<span class="number">30</span>,<span class="number">1</span>).<span class="property">m</span></span><br><span class="line"><span class="title function_">report</span>(<span class="string">&#x27;H&#x27;</span>,cold,warm)</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;H:&#x27;</span>,<span class="title function_">scoreMeasures</span>(cold,warm).<span class="property">dimensions</span>.<span class="property">colour</span>.<span class="property">detail</span>)</span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;C:&#x27;</span>,<span class="title function_">compareShots</span>(ref,missing).<span class="property">worst</span>.<span class="title function_">map</span>(<span class="function"><span class="params">x</span>=&gt;</span>[x.<span class="property">shot</span>,x.<span class="property">score</span>]))</span><br></pre></td></tr></table></figure>
+
+<p>这里手工构造的两路 RGB 数组模拟了解码后的输入，调用仓库的分镜、事件检测、颜色、节奏、签名与评分函数。实验没有经过真实视频压缩，也没有复现完整入口对转场内部帧的清理逻辑，因此只对这个硬切样例做结论。</p>
+<h2 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h2><p>回到开头的问题。矩形删掉了，动作项准确地给了 0。第一镜里画面也变了，逐镜诊断能找到它。整片评分还保留了正确的切点、转场与运镜，所以有 0.828。要判断“价格标签有没有按时出现”，最直接的检查是找到对应事件、对照时刻和目标区域。再高的整片均分，也无法替这一个需求作答。</p>
+<p>进一步阅读可以从 <a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/docs/video/DEVELOPMENT.zh.md">Popost 视频引擎开发说明</a>、<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/skills/popost/src/video/measure/README.md">测量模块说明</a>、<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/NOTICE">第三方代码声明</a> 和<a target="_blank" rel="noopener" href="https://github.com/PopostAI/popost/blob/cecb47ec9b5026184b31a6ccaec8beb488975825/LICENSE">项目许可</a> 开始。本文的推导、测试脚本和扩展实验用于解释实现，项目代码归各自权利人所有。</p>
+
+      
+    </div>
+    <div class="article-footer">
+    </div>
+  </article>
+  
+    
+  <section id="comments">
+  	
+      <div id="utterances-container"></div>
+    
+  </section>
+
+
+  
+</div>
+
+  <nav class="bar bar-footer clearfix" data-stick-bottom>
+  <div class="bar-inner">
+  
+  <ul class="pager pull-left">
+    
+    
+    <li class="next">
+      <a href="/2026/06/29/CART%E6%A0%91%E5%92%8C%E5%9F%BA%E5%B0%BC%E7%B3%BB%E6%95%B0/" title="CART树和基尼系数"><span>下一篇&nbsp;&nbsp;</span><i class="icon icon-angle-right" aria-hidden="true"></i></a>
+    </li>
+    
+    
+  </ul>
+  
+  
+  
+  <div class="bar-right">
+    
+    <div class="share-component" data-sites="weibo,qq,wechat,facebook,twitter" data-mobile-sites="weibo,qq,qzone"></div>
+    
+  </div>
+  </div>
+</nav>
+  
+
+
+</main>
+
+  <footer class="footer" itemscope itemtype="http://schema.org/WPFooter">
+	
+	
+    <ul class="social-links">
+    	
+        <li><a href="https://github.com/sukurucn" target="_blank" title="Github" data-toggle=tooltip data-placement=top><i class="icon icon-github"></i></a></li>
+        
+        <li><a href="/" target="_blank" title="Home" data-toggle=tooltip data-placement=top><i class="icon icon-home"></i></a></li>
+        
+        <li><a href="/images/qq-qrcode.jpg" target="_blank" title="Qq" data-toggle=tooltip data-placement=top><i class="icon icon-qq"></i></a></li>
+        
+        <li><a href="/atom.xml" target="_blank" title="Rss" data-toggle=tooltip data-placement=top><i class="icon icon-rss"></i></a></li>
+        
+    </ul>
+
+    <div class="copyright">
+    	
+        <div class="publishby">
+        	Theme by <a href="https://github.com/cofess" target="_blank"> cofess </a>base on <a href="https://github.com/cofess/hexo-theme-pure" target="_blank">pure</a>.
+        </div>
+    </div>
+</footer>
+  <script src="//cdn.jsdelivr.net/npm/jquery@1.12.4/dist/jquery.min.js"></script>
+<script>
+window.jQuery || document.write('<script src="js/jquery.min.js"><\/script>')
+</script>
+
+<script src="/js/plugin.min.js"></script>
+
+
+<script src="/js/application.js"></script>
+
+
+
+    <script>
+(function (window) {
+    var INSIGHT_CONFIG = {
+        TRANSLATION: {
+            POSTS: '文章',
+            PAGES: '页面',
+            CATEGORIES: '分类',
+            TAGS: '标签',
+            UNTITLED: '(未命名)',
+        },
+        ROOT_URL: '/',
+        CONTENT_URL: '/content.json',
+    };
+    window.INSIGHT_CONFIG = INSIGHT_CONFIG;
+})(window);
+</script>
+
+<script src="/js/insight.js"></script>
+
+
+
+
+
+
+   
+
+
+
+
+   
+    
+  <script src="https://utteranc.es/client.js"
+    repo="sukurucn/sukurucn.github.io"
+    issue-term="pathname"
+    theme="github-light"
+    crossorigin="anonymous"
+    async>
+  </script>
+
+
+
+
+
+
+
+
+
+<script>
+  MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</body>
+</html>
